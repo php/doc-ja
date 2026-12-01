@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: 5600a279c7904a92dca710222de2289613a47aad Maintainer: hirokawa Status: ready -->
+<!-- EN-Revision: 2a4c3229e0addc87bc37aa611c660d2efe534354 Maintainer: hirokawa Status: ready -->
 <!-- CREDITS: takagi,mumumu -->
 <refentry xml:id="function.proc-open" xmlns="http://docbook.org/ns/docbook">
    <refnamediv>
@@ -56,16 +56,12 @@
        <simpara>
         <emphasis>Windows</emphasis> では、
         <parameter>options</parameter> の <literal>bypass_shell</literal> を &true; に設定しないと、
-        <command>cmd.exe</command> (実際は<literal>%ComSpec%</literal>) に 
-        <parameter>command</parameter> の値を <emphasis>クォートしないまま</emphasis>
-        (つまり、<function>proc_open</function> に渡されたそのままの値を)
-        <literal>/c</literal> と一緒に渡してしまいます。
-        この振る舞いによって、<command>cmd.exe</command> が 
-        <parameter>command</parameter> からクォートを削除してしまうため、
-        (詳細は <command>cmd.exe</command> のドキュメントを参照ください)
-        予期しない、潜在的に危険とさえ言える結果になります。なぜなら、
-        <command>cmd.exe</command> のエラーメッセージには、
-        渡された <parameter>command</parameter> (の一部) が含まれる可能性があるからです(下の例を見てください)。
+        <parameter>command</parameter> は <literal>cmd.exe /s /c "command"</literal> として
+        <command>cmd.exe</command> に渡されます。これは、追加のクォートなしで
+        <parameter>command</parameter> を実行するのと同じ効果があります。
+        PHP 8.0.0 より前では、<parameter>command</parameter> は
+        <literal>/c</literal> フラグと一緒にクォートしないまま渡されていたため、
+        <command>cmd.exe</command> が囲んでいるクォートを削除してしまうことがありました。
        </simpara>
       </note>
       <para>
@@ -241,6 +237,15 @@
        </entry>
       </row>
       <row>
+       <entry>8.0.0</entry>
+       <entry>
+        Windows では、<parameter>command</parameter> が
+        <literal>cmd.exe /s /c "command"</literal> として <command>cmd.exe</command>
+        に渡されるようになりました。以前は、<literal>/c</literal> フラグと一緒に
+        クォートしないまま渡されていました。
+       </entry>
+      </row>
+      <row>
        <entry>7.4.4</entry>
        <entry>
         <parameter>options</parameter> パラメータに
@@ -320,43 +325,6 @@ Array
 command returned 0
 ]]>
     </screen>
-   </example>
-  </para>
-
-  <para>
-   <example>
-    <title><function>proc_open</function> 関数の癖(Windows限定)</title>
-    <simpara>
-     次のプログラムで、ファイル <filename>filename.txt</filename> にある
-     <literal>search</literal> というテキストを検索し、結果を出力したいのですが、
-     実際にはかなり異なる振る舞いをします。
-    </simpara>
-    <programlisting role="php">
-<![CDATA[
-<?php
-$descriptorspec = [STDIN, STDOUT, STDOUT];
-$cmd = '"findstr" "search" "filename.txt"';
-$proc = proc_open($cmd, $descriptorspec, $pipes);
-proc_close($proc);
-?>
-]]>
-    </programlisting>
-    &example.outputs;
-    <screen>
-<![CDATA[
-'findstr" "search" "filename.txt' is not recognized as an internal or external command,
-operable program or batch file.
-]]>
-    </screen>
-    <simpara>
-     この振る舞いを避けるには、
-     <parameter>command</parameter> を追加のクォートで囲めば通常は十分です:
-    </simpara>
-    <programlisting role="php">
-<![CDATA[
-$cmd = '""findstr" "search" "filename.txt""';
-]]>
-    </programlisting>
    </example>
   </para>
 
