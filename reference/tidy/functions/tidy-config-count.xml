@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: 04f10f9f8df60beadd833d6f48a4f01e835cdcaa Maintainer: shimooka Status: ready -->
+<!-- EN-Revision: 2dd432924c34dbbd18f77e57d2ae99b4e3171882 Maintainer: shimooka Status: ready -->
 <!-- Credits: mumumu -->
 <refentry xml:id="function.tidy-config-count" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
@@ -52,17 +52,39 @@
 <?php
 $html = '<p>test</I>';
 
-$config = array('doctype' => 'bogus');
+// 設定配列に無効な値があると PHP 8.5.0 以降は TypeError がスローされるので、
+// 無効な値は設定ファイルから読み込む
+$configFile = tempnam(sys_get_temp_dir(), 'tidy');
+file_put_contents($configFile, "wrap: abc\n");
 
-$tidy = tidy_parse_string($html, $config);
+$tidy = tidy_parse_string($html, $configFile);
 
-/* 'bogus' は有効な文章型でないので、1 を出力する */
+/* 'abc' は有効な wrap の値ではないので、1 を出力する */
 echo tidy_config_count($tidy);
+
+unlink($configFile);
 ?>
 ]]>
     </programlisting>
+    &example.outputs.similar;
+    <screen>
+<![CDATA[
+Notice: tidy_parse_string(): There were errors while parsing the Tidy configuration file "/tmp/tidyAbC123" in %s on line %d
+1
+]]>
+    </screen>
    </example>
   </para>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <simplelist>
+   <member><function>tidy_get_config</function></member>
+   <member><function>tidy_getopt</function></member>
+   <member><function>tidy_error_count</function></member>
+   <member><function>tidy_warning_count</function></member>
+  </simplelist>
  </refsect1>
 </refentry>
 <!-- Keep this comment at the end of the file
