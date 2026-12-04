@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: f5c124befdf7c2791877694a86ead123b179d935 Maintainer: mumumu Status: ready -->
+<!-- EN-Revision: 6415100cdc598a1d094a7128b97699cc5bc73bdc Maintainer: mumumu Status: ready -->
 
 <refentry xml:id="function.session-create-id" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
@@ -54,13 +54,55 @@
 
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
-  <para>
+  <simpara>
    <function>session_create_id</function> 関数は、
    現在のセッションのための、衝突しない新しいセッションIDを返します。
    セッションがアクティブでない時に使われると、
    衝突しているかどうかのチェックは省略されます。
-   失敗した場合は、&false; を返します。
-  </para>
+   <parameter>prefix</parameter> に <literal>[a-zA-Z0-9,-]</literal>
+   以外の文字が含まれている場合や、新しいセッションIDを作成できなかった場合、
+   &false; を返します。
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <simpara>
+   <parameter>prefix</parameter> が 256 文字より長い場合や、
+   null バイトを含む場合、<exceptionname>ValueError</exceptionname> をスローします。
+  </simpara>
+  <simpara>
+   セッションがアクティブなときに、ユーザー定義の保存ハンドラが
+   新しいセッションIDとして文字列を返さなかった場合、
+   <exceptionname>Error</exceptionname> をスローします。
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.4.0</entry>
+      <entry>
+       <parameter>prefix</parameter> が 256 文字より長い場合や、
+       null バイトを含む場合、<exceptionname>ValueError</exceptionname>
+       をスローするようになりました。
+       これより前のバージョンでは、<parameter>prefix</parameter> が長すぎると
+       <constant>E_WARNING</constant> が発生し、&false; を返していました。
+       また、null バイトより後ろの文字は検証されていませんでした。
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
  </refsect1>
 
  <refsect1 role="examples">
@@ -97,7 +139,7 @@ function my_session_regenerate_id() {
     // セッションデータは、それなりの理由があるので、すぐに削除してはいけない
     $_SESSION['deleted_time'] = time();
     // セッションを終了する
-    session_commit();
+    session_write_close();
     // ユーザー定義のセッションIDを確実に受け入れるようにする
     // 注意: 通常の操作のためには、use_strict_mode は有効でなければならない
     ini_set('session.use_strict_mode', 0);
