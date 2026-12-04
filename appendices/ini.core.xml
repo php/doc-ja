@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: 8c42bb41c9ecc3b278c4be82e4280f7bc9c36283 Maintainer: takagi Status: ready -->
+<!-- EN-Revision: 775c16fd7824ec73154928c1b5d5a129293e8004 Maintainer: takagi Status: ready -->
 <!-- CREDITS: hirokawa,shimooka,mumumu -->
 
  <section xml:id="ini.core" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
@@ -621,6 +621,36 @@ Hard memory limit of 201326592 bytes exhausted
 
   <section xml:id="ini.sect.performance">
    <title>パフォーマンスチューニング</title>
+   <simpara>
+    PHP は、シンボリックリンクをたどり、<literal>.</literal> や <literal>..</literal>
+    の要素を取り除いて、ローカルファイルシステム上のパスを絶対パスに解決すると、
+    その結果を realpath キャッシュに格納します。
+    このキャッシュは、<link linkend="function.include">include</link> と
+    <link linkend="function.require">require</link>、ローカルファイルを扱う
+    <function>fopen</function> などのファイルシステム関数、<function>realpath</function>
+    で使われます。
+   </simpara>
+   <simpara>
+    キャッシュは PHP のプロセス (スレッドセーフ版ではスレッド) ごとに保持され、
+    リクエストが終わっても空になりません。
+    <link linkend="ini.realpath-cache-ttl">realpath_cache_ttl</link>
+    秒より古いエントリは使われません。
+    ローカルファイルシステム上での <function>unlink</function> や <function>rmdir</function>
+    が成功したとき、同じファイルシステム内での <function>rename</function>
+    が成功したとき、<parameter>clear_realpath_cache</parameter> を &true; にして
+    <parameter>filename</parameter> を指定せず <function>clearstatcache</function>
+    を呼び出したときは、キャッシュ全体がクリアされます。
+   </simpara>
+   <warning>
+    <simpara>
+     新しいリリースディレクトリへシンボリックリンクを切り替えるデプロイのように、
+     現在の PHP プロセスの外でシンボリックリンクを変更したりファイルを削除したりした場合、
+     キャッシュエントリの有効期限が切れるかキャッシュがクリアされるまで、
+     変更は反映されません。
+     それまでは、PHP はパスを古いリンク先に解決し続け、
+     <function>realpath</function> が存在しないパスを返すこともあります。
+    </simpara>
+   </warning>
    <para>
     <table>
      <title>パフォーマンスチューニング</title>
@@ -691,12 +721,13 @@ Hard memory limit of 201326592 bytes exhausted
        <type>int</type>
       </term>
       <listitem>
-       <para>
+       <simpara>
         与えられたファイルやディレクトリについての realpath
         情報キャッシュの有効期限を (秒単位で) 設定します。
         ファイルを変更することがほとんどない場合は、
         この値を大きくすることを検討してください。
-       </para>
+        <literal>0</literal> にすると、エントリの有効期限がなくなります。
+       </simpara>
       </listitem>
      </varlistentry>
     </variablelist>
