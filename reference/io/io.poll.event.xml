@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- $Revision$ -->
+<!-- EN-Revision: 0af738075e16a7ea2f263a60fa43429910a01d16 Maintainer: KentarouTakeda Status: ready -->
+<reference xml:id="enum.io-poll-event" role="enum" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <title>Io\Poll\Event Enum</title>
+ <titleabbrev>Io\Poll\Event</titleabbrev>
+
+ <partintro>
+  <section xml:id="enum.io-poll-event.intro">
+   &reftitle.intro;
+   <simpara>
+    列挙型の <enumname>Io\Poll\Event</enumname> は、
+    <classname>Io\Poll\Context</classname> が監視して報告できる状態と、
+    その報告のしかたを変える 2 つの修飾子を列挙します。
+   </simpara>
+   <simpara>
+    <methodname>Io\Poll\Context::add</methodname>、
+    <methodname>Io\Poll\Watcher::modify</methodname>、
+    <methodname>Io\Poll\Watcher::modifyEvents</methodname> には、
+    この列挙型の case のリストを渡します。
+    <methodname>Io\Poll\Watcher::getWatchedEvents</methodname> と
+    <methodname>Io\Poll\Watcher::getTriggeredEvents</methodname> が返すのも、
+    case のリストです。
+   </simpara>
+  </section>
+
+  <section xml:id="enum.io-poll-event.synopsis">
+   &reftitle.enumsynopsis;
+
+   <packagesynopsis>
+    <package>Io\Poll</package>
+
+    <enumsynopsis>
+     <enumname>Event</enumname>
+
+     <enumitem>
+      <enumidentifier>Read</enumidentifier>
+      <enumitemdescription>
+       読み込めるデータがあります。
+       接続を待ち受けているソケットでは、受け付け可能な接続があることを表します。
+       接続相手が TCP 接続を閉じた場合など、ストリームの終端に達したときにも、
+       このイベントが報告されます。
+      </enumitemdescription>
+     </enumitem>
+
+     <enumitem>
+      <enumidentifier>Write</enumidentifier>
+      <enumitemdescription>
+       ブロックせずデータを書き込めます。
+      </enumitemdescription>
+     </enumitem>
+
+     <enumitem>
+      <enumidentifier>Error</enumidentifier>
+      <enumitemdescription>
+       ハンドルでエラーが発生しました。
+       このイベントは、指定しなくても報告されます。
+      </enumitemdescription>
+     </enumitem>
+
+     <enumitem>
+      <enumidentifier>HangUp</enumidentifier>
+      <enumitemdescription>
+       ハンドルの接続が切断されました。たとえば、パイプや
+       Unix ドメインソケットペアのもう一方が閉じられた場合です。
+       このイベントは、指定しなくても報告されます。
+      </enumitemdescription>
+     </enumitem>
+
+     <enumitem>
+      <enumidentifier>ReadHangUp</enumidentifier>
+      <enumitemdescription>
+       接続相手が、接続全体または書き込み側だけを閉じました。
+       このイベントは、<constant>Io\Poll\Backend::Epoll</constant>
+       を使っていて、指定した場合のみ報告されます。
+      </enumitemdescription>
+     </enumitem>
+
+     <enumitem>
+      <enumidentifier>OneShot</enumidentifier>
+      <enumitemdescription>
+       報告のしかたを変える修飾子です。ウォッチャーは一度だけ返され、その後は
+       <methodname>Io\Poll\Watcher::modify</methodname> か
+       <methodname>Io\Poll\Watcher::modifyEvents</methodname>
+       でイベントを設定し直すまで返されなくなります。
+      </enumitemdescription>
+     </enumitem>
+
+     <enumitem>
+      <enumidentifier>EdgeTriggered</enumidentifier>
+      <enumitemdescription>
+       報告のしかたを変える修飾子です。ウォッチャーは、監視条件を満たしているあいだずっとではなく、
+       新しいデータが届いたときなど、状態が変化したときに返されます。
+       この修飾子を使えるのは、
+       <methodname>Io\Poll\Backend::supportsEdgeTriggering</methodname>
+       が &true; を返すバックエンドだけです。
+      </enumitemdescription>
+     </enumitem>
+    </enumsynopsis>
+   </packagesynopsis>
+  </section>
+
+  <section xml:id="enum.io-poll-event.examples">
+   &reftitle.examples;
+   <example xml:id="enum.io-poll-event.examples.edge-triggered">
+    <title>レベルトリガーとエッジトリガーでの報告の違い</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+use Io\Poll\Context;
+use Io\Poll\Event;
+use Time\Duration;
+
+[$reader, $writer] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+
+// エッジトリガーをサポートするバックエンドが必要です。
+// Io\Poll\Backend::supportsEdgeTriggering() を参照してください。
+$context = new Context();
+$context->add(new StreamPollHandle($reader), [Event::Read, Event::EdgeTriggered]);
+
+fwrite($writer, 'ping');
+var_dump(count($context->wait(Duration::fromMilliseconds(10))));
+
+// データは読み込んでいませんが、読み込める状態になったことは 2 回目には報告されません。
+var_dump(count($context->wait(Duration::fromMilliseconds(10))));
+
+fwrite($writer, 'pong');
+var_dump(count($context->wait(Duration::fromMilliseconds(10))));
+]]>
+    </programlisting>
+    &example.outputs.similar;
+    <screen>
+<![CDATA[
+int(1)
+int(0)
+int(1)
+]]>
+    </screen>
+   </example>
+  </section>
+
+  <section role="seealso">
+   &reftitle.seealso;
+   <simplelist>
+    <member><methodname>Io\Poll\Context::add</methodname></member>
+    <member><methodname>Io\Poll\Watcher::hasTriggered</methodname></member>
+    <member><enumname>Io\Poll\Backend</enumname></member>
+   </simplelist>
+  </section>
+ </partintro>
+
+</reference>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->
