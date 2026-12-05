@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- $Revision$ -->
+<!-- EN-Revision: 0af738075e16a7ea2f263a60fa43429910a01d16 Maintainer: KentarouTakeda Status: ready -->
+<refentry xml:id="io-poll-context.add" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <refnamediv>
+  <refname>Io\Poll\Context::add</refname>
+  <refpurpose>ハンドルの監視を開始する</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis role="Io\\Poll\\Context">
+   <modifier>public</modifier> <type>Io\Poll\Watcher</type><methodname>Io\Poll\Context::add</methodname>
+   <methodparam><type>Io\Poll\Handle</type><parameter>handle</parameter></methodparam>
+   <methodparam><type>array</type><parameter>events</parameter></methodparam>
+   <methodparam choice="opt"><type>mixed</type><parameter>data</parameter><initializer>&null;</initializer></methodparam>
+  </methodsynopsis>
+  <simpara>
+   <parameter>handle</parameter> をコンテキストに登録します。
+   指定した <parameter>events</parameter> のいずれかが発生すると、
+   <methodname>Io\Poll\Context::wait</methodname> がこのハンドルのウォッチャーを返すようになります。
+  </simpara>
+  <simpara>
+   1 つのコンテキストに同じハンドルを複数回登録することはできません。
+   同じストリームから作成した <classname>StreamPollHandle</classname> は、
+   別のオブジェクトであっても同じハンドルとみなされます。
+  </simpara>
+  <simpara>
+   返された <classname>Io\Poll\Watcher</classname> は、
+   <methodname>Io\Poll\Watcher::remove</methodname> で削除されるか、
+   ストリームが閉じられるか、コンテキストが破棄されるまで保持されます。
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <variablelist>
+   <varlistentry>
+    <term><parameter>handle</parameter></term>
+    <listitem>
+     <simpara>
+      監視するハンドル。
+      <classname>StreamPollHandle</classname>
+      のストリームがファイルディスクリプタを持たない場合、
+      例外に加えて <constant>E_WARNING</constant> も発生します。
+     </simpara>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>events</parameter></term>
+    <listitem>
+     <simpara>
+      <enumname>Io\Poll\Event</enumname> の case を 1 つ以上含むリスト。
+      <constant>Io\Poll\Event::Read</constant> や
+      <constant>Io\Poll\Event::Write</constant> のような監視条件を指定し、
+      <constant>Io\Poll\Event::OneShot</constant> や
+      <constant>Io\Poll\Event::EdgeTriggered</constant>
+      の修飾子を組み合わせることもできます。
+     </simpara>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>data</parameter></term>
+    <listitem>
+     <simpara>
+      ウォッチャーに関連付ける任意の値。
+      コールバックや、接続を表すオブジェクトなどを指定できます。
+      この値は <methodname>Io\Poll\Watcher::getData</methodname> で取得できます。
+     </simpara>
+    </listitem>
+   </varlistentry>
+  </variablelist>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <simpara>
+   この登録を表す <classname>Io\Poll\Watcher</classname> を返します。
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <simpara>
+   <parameter>events</parameter> が空の場合や、
+   <enumname>Io\Poll\Event</enumname> の case 以外の値を含む場合、
+   <exceptionname>TypeError</exceptionname> がスローされます。
+  </simpara>
+  <simpara>
+   <parameter>handle</parameter> をポーリングできない場合、
+   <exceptionname>Io\Poll\InvalidHandleException</exceptionname> がスローされます。
+   たとえば、ストリームが閉じられている場合や、
+   ファイルディスクリプタを持たない場合です。
+  </simpara>
+  <simpara>
+   <parameter>handle</parameter> がこのコンテキストですでに監視されている場合、
+   <exceptionname>Io\Poll\HandleAlreadyWatchedException</exceptionname>
+   がスローされます。
+  </simpara>
+  <simpara>
+   バックエンドが登録を拒否した場合、
+   <exceptionname>Io\Poll\FailedHandleAddException</exceptionname>
+   がスローされます。たとえば、<constant>Io\Poll\Backend::Epoll</constant>
+   を使うコンテキストに通常のファイルを追加した場合や、
+   <constant>Io\Poll\Backend::Poll</constant> で
+   <constant>Io\Poll\Event::EdgeTriggered</constant> を指定した場合です。
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <example xml:id="io-poll-context.add.example.basic">
+   <title><methodname>Io\Poll\Context::add</methodname> の例</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+use Io\Poll\Context;
+use Io\Poll\Event;
+use Io\Poll\HandleAlreadyWatchedException;
+
+[$reader, $writer] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+
+$context = new Context();
+$handle = new StreamPollHandle($reader);
+
+$watcher = $context->add($handle, [Event::Read], ['name' => 'reader']);
+var_dump($watcher->isActive());
+var_dump($watcher->getData());
+
+try {
+    $context->add($handle, [Event::Write]);
+} catch (HandleAlreadyWatchedException $exception) {
+    echo $exception->getMessage(), PHP_EOL;
+}
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+bool(true)
+array(1) {
+  ["name"]=>
+  string(6) "reader"
+}
+Handle already added
+]]>
+   </screen>
+  </example>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <simplelist>
+   <member><methodname>Io\Poll\Context::wait</methodname></member>
+   <member><methodname>Io\Poll\Watcher::modify</methodname></member>
+   <member><methodname>Io\Poll\Watcher::remove</methodname></member>
+   <member><classname>StreamPollHandle</classname></member>
+  </simplelist>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->
