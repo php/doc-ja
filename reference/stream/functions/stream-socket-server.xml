@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: 525aa5f198d482c0d03be54ddee5af13b376ab99 Maintainer: hirokawa Status: ready -->
+<!-- EN-Revision: 9d7a4a1e095caeb12c60fd109d4dab100898d866 Maintainer: hirokawa Status: ready -->
 <refentry xml:id="function.stream-socket-server" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
   <refname>stream_socket_server</refname>
@@ -59,28 +59,24 @@
     <varlistentry>
      <term><parameter>error_code</parameter></term>
      <listitem>
-      <para>
-       オプションの
-       <parameter>error_code</parameter> と <parameter>error_message</parameter>
-       パラメータが存在するときは、そこにシステムレベルの
-       <literal>socket()</literal>、<literal>bind()</literal> および
-       <literal>listen()</literal> のコールにおいて発生した
-       実際のシステムレベルのエラーを返します。
-       もし、<parameter>error_code</parameter> に返された値が <literal>0</literal>
-       で、かつ &false; が返された場合、<literal>bind()</literal>
-       コールを行う前にエラーが発生したことを示しており、これは多くの場合
-       ソケットの初期化に失敗したことを示しています。
-       <parameter>error_code</parameter> と <parameter>error_message</parameter>
-       パラメータは常に参照渡しとなることに留意してください。
-      </para>
+      <simpara>
+       常に <literal>0</literal> が設定されます。
+       失敗したシステムコールのエラー番号は返されません。
+      </simpara>
      </listitem>
     </varlistentry>
     <varlistentry>
      <term><parameter>error_message</parameter></term>
      <listitem>
-      <para>
-       <parameter>error_code</parameter> の説明を参照ください。
-      </para>
+      <simpara>
+       この関数が失敗した場合、エラーメッセージが設定されます。
+       たとえば、<parameter>address</parameter> の解析または名前解決に失敗した場合や、
+       システムレベルの <literal>bind()</literal> コールが失敗した場合です。
+       システムレベルの <literal>listen()</literal> コールが失敗した場合は、
+       空文字列が設定されます。PHP 8.6.0 より前のバージョンでは、
+       Unix ドメインのソケットに対する <literal>bind()</literal>
+       コールが失敗した場合も、空文字列が設定されていました。
+      </simpara>
      </listitem>
     </varlistentry>
     <varlistentry>
@@ -127,6 +123,15 @@
     </thead>
     <tbody>
      <row>
+      <entry>8.6.0</entry>
+      <entry>
+       Unix ドメインのソケットに対するシステムレベルの <literal>bind()</literal>
+       コールが失敗した場合、<parameter>error_message</parameter>
+       にエラーメッセージが設定されるようになりました。
+       これより前のバージョンでは、空文字列が設定されていました。
+      </entry>
+     </row>
+     <row>
       <entry>8.0.0</entry>
       <entry>
        <parameter>context</parameter> は、nullable になりました。
@@ -147,7 +152,7 @@
 <?php
 $socket = stream_socket_server("tcp://0.0.0.0:8000", $errno, $errstr);
 if (!$socket) {
-  echo "$errstr ($errno)<br />\n";
+  echo "$errstr<br />\n";
 } else {
   while ($conn = stream_socket_accept($socket)) {
     fwrite($conn, 'The local time is ' . date('n/j/Y g:i a') . "\n");
@@ -177,7 +182,7 @@ if (!$socket) {
 <?php
 $socket = stream_socket_server("udp://127.0.0.1:1113", $errno, $errstr, STREAM_SERVER_BIND);
 if (!$socket) {
-    die("$errstr ($errno)");
+    die($errstr);
 }
 
 do {
