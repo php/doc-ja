@@ -58,3 +58,6 @@
     - 「上書き」はファイルや設定値、配列の値を書き換える文脈 (overwrite) でのみ使う
 - context
   * 「コンテキスト」で統一（「コンテクスト」とは書かない）
+- backing type
+  * 「基となる型」で統一
+    - Backed Enum の `enum Suit: string` の `string` のように、case の値の型のこと
