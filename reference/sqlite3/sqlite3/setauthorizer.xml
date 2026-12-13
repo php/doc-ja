@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: 22583751fbfdaa3eaa41aeb6470d1343f5cb2c78 Maintainer: mumumu Status: ready -->
+<!-- EN-Revision: dde5ffa8057cc7a5a8fd1071578abc7b434dcdad Maintainer: mumumu Status: ready -->
 
 <refentry xml:id="sqlite3.setauthorizer" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  <refnamediv>
@@ -191,11 +191,13 @@
   &reftitle.examples;
   <example>
    <title><methodname>SQLite3::setAuthorizer</methodname> の例</title>
-   <para>
+   <simpara>
      この例は、読み取りだけを許可します。
      さらに、<literal>users</literal> テーブルのいくつかのカラムだけを返します。
      他のカラムは &null; で置き換えられます。
-   </para>
+     SQLite はカラムについて問い合わせる前に、まず <literal>SELECT</literal> 文について
+     authorizer に問い合わせるので、<literal>SELECT</literal> 文そのものも許可する必要があります。
+   </simpara>
    <programlisting role="php">
 <![CDATA[
 <?php
@@ -206,6 +208,10 @@ $db->exec('INSERT INTO users VALUES (1, \'Pauline\', \'Snails4eva\');');
 $allowed_columns = ['id', 'name'];
 
 $db->setAuthorizer(function (int $action, ...$args) use ($allowed_columns) {
+    if ($action === SQLite3::SELECT) {
+        return SQLite3::OK;
+    }
+
     if ($action === SQLite3::READ) {
         list($table, $column) = $args;
 
@@ -219,7 +225,7 @@ $db->setAuthorizer(function (int $action, ...$args) use ($allowed_columns) {
     return SQLite3::DENY;
 });
 
-print_r($db->querySingle('SELECT * FROM users WHERE id = 1;'));
+print_r($db->querySingle('SELECT * FROM users WHERE id = 1;', true));
 ]]>
    </programlisting>
 
