@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: 7179e95e592583beae2f99ca71e6b326f559812b Maintainer: satoruyoshida Status: ready -->
+<!-- EN-Revision: cdf635c95db8d2e32149c77d89e1241b561ae84e Maintainer: satoruyoshida Status: ready -->
 <!-- Credits: mumumu -->
 <refentry xml:id="function.openssl-encrypt" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  <refnamediv>
@@ -130,6 +130,14 @@
   <para>
    成功した場合暗号化された文字列、&return.falseforfailure;。
   </para>
+  <note>
+   &note.openssl.legacy-provider;
+   <simpara>
+    レガシープロバイダを読み込まず、こうしたアルゴリズムを使おうとすると、
+    この関数は &false; を返します。原因は
+    <function>openssl_error_string</function> で取得できます。
+   </simpara>
+  </note>
  </refsect1>
 
  <refsect1 role="errors">
@@ -202,7 +210,7 @@ $plaintext = "message to be encrypted";
 $ivlen = openssl_cipher_iv_length($cipher="AES-128-CBC");
 $iv = openssl_random_pseudo_bytes($ivlen);
 $ciphertext_raw = openssl_encrypt($plaintext, $cipher, $key, $options=OPENSSL_RAW_DATA, $iv);
-$hmac = hash_hmac('sha256', $ciphertext_raw, $key, $as_binary=true);
+$hmac = hash_hmac('sha256', $iv.$ciphertext_raw, $key, $as_binary=true);
 $ciphertext = base64_encode( $iv.$hmac.$ciphertext_raw );
 
 //decrypt later....
@@ -212,7 +220,7 @@ $iv = substr($c, 0, $ivlen);
 $hmac = substr($c, $ivlen, $sha2len=32);
 $ciphertext_raw = substr($c, $ivlen+$sha2len);
 $original_plaintext = openssl_decrypt($ciphertext_raw, $cipher, $key, $options=OPENSSL_RAW_DATA, $iv);
-$calcmac = hash_hmac('sha256', $ciphertext_raw, $key, $as_binary=true);
+$calcmac = hash_hmac('sha256', $iv.$ciphertext_raw, $key, $as_binary=true);
 if (hash_equals($hmac, $calcmac))// timing attack safe comparison
 {
     echo $original_plaintext."\n";
