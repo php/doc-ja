@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: 51a2b54c3d1723045b7f4729e464b4691750fa8a Maintainer: takagi Status: ready -->
+<!-- EN-Revision: 42b60f9c01615d8e64c078c06a11e06ce4a2e7ff Maintainer: takagi Status: ready -->
 <!-- Credits: mumumu -->
 
 <refentry xml:id="function.stream-set-chunk-size" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
@@ -16,9 +16,11 @@
    <methodparam><type>resource</type><parameter>stream</parameter></methodparam>
    <methodparam><type>int</type><parameter>size</parameter></methodparam>
   </methodsynopsis>
-  <para>
-   ストリームのチャンクサイズを設定します。
-  </para>
+  <simpara>
+   PHP が組み込みの読み込みバッファにデータを読み込むときのチャンクサイズを設定します。
+   このバッファを使わないストリームラッパーもあります。
+   ユーザー空間のストリームラッパーでは、書き込みもこのサイズのチャンクに分割されます。
+  </simpara>
  </refsect1>
 
  <refsect1 role="parameters">
@@ -35,9 +37,9 @@
    <varlistentry>
     <term><parameter>size</parameter></term>
     <listitem>
-     <para>
-      設定したいチャンクサイズ。
-     </para>
+     <simpara>
+      新しいチャンクサイズ (バイト単位)。
+     </simpara>
     </listitem>
    </varlistentry>
   </variablelist>
@@ -86,6 +88,44 @@
    </informaltable>
   </para>
  </refsect1><!-- }}} -->
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <example>
+   <title>チャンクサイズを 8 バイトにしてストリームから読み込む</title>
+   <simpara>
+    一時ファイルの先頭の 1 バイトを読み込むと、PHP の読み込みバッファには 7 バイトが残ります。
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$stream = tmpfile();
+fwrite($stream, '0123456789');
+rewind($stream);
+
+stream_set_chunk_size($stream, 8);
+var_dump(fgetc($stream));
+var_dump(stream_get_meta_data($stream)['unread_bytes']);
+fclose($stream);
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+string(1) "0"
+int(7)
+]]>
+   </screen>
+  </example>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <simplelist>
+   <member><function>stream_set_read_buffer</function></member>
+  </simplelist>
+ </refsect1>
 
 </refentry>
 
