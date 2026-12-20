@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: 9bf8b904f30d04adcccd3e202c9e870b79284789 Maintainer: KentarouTakeda Status: ready -->
+<!-- EN-Revision: 4b7fc0571bd7e2f6b9f131ca8f69cd40883ee18e Maintainer: KentarouTakeda Status: ready -->
 <refentry xml:id="uri-whatwg-url.getasciihost" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  <refnamediv>
   <refname>Uri\WhatWg\Url::getAsciiHost</refname>
@@ -33,20 +33,161 @@
  <refsect1 role="examples">
   &reftitle.examples;
   <example xml:id="uri-whatwg-url.getasciihost.example.basic">
-   <title><methodname>Uri\WhatWg\Url::getAsciiHost</methodname> の基本的な例</title>
+   <title>ドメイン名</title>
+   <simpara>
+    HTTPS の URL では、WHATWG のパーサーはドメイン名に含まれるパーセントエンコードされたオクテットをデコードし、ASCII の英字を小文字にします。
+    この例では、<literal>%65</literal> が <literal>e</literal> になります。
+    このメソッドは、国際化ドメイン名を Punycode で返します。
+   </simpara>
    <programlisting role="php">
 <![CDATA[
 <?php
+$url = new \Uri\WhatWg\Url("https://example.com");
+echo $url->getAsciiHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://EXAMPLE.com/");
+echo $url->getAsciiHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://%65xample.com/");
+echo $url->getAsciiHost(), "\n";
 
 $url = new \Uri\WhatWg\Url("https://täst.example.com");
-
-echo $url->getAsciiHost();
+echo $url->getAsciiHost(), "\n";
+?>
 ]]>
    </programlisting>
    &example.outputs;
    <screen>
 <![CDATA[
+example.com
+example.com
+example.com
 xn--tst-qla.example.com
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-whatwg-url.getasciihost.example.ipv4">
+   <title>IPv4 アドレス</title>
+   <simpara>
+    HTTPS の URL などの特別な URL では、このメソッドは IPv4 アドレスをドット区切り 10 進数形式で返します。
+    5 つの入力は、どれも同じアドレスを表しています。
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$url = new \Uri\WhatWg\Url("https://192.0.2.1/");
+echo $url->getAsciiHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://3221225985/");
+echo $url->getAsciiHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://192.513/");
+echo $url->getAsciiHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://0300.0.2.1/");
+echo $url->getAsciiHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://0xc0.0.2.1/");
+echo $url->getAsciiHost(), "\n";
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+192.0.2.1
+192.0.2.1
+192.0.2.1
+192.0.2.1
+192.0.2.1
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-whatwg-url.getasciihost.example.ipv6">
+   <title>IPv6 アドレス</title>
+   <simpara>
+    1 つ目のアドレスでは、WHATWG のパーサーが、ゼロのグループが 5 つ続く部分を <literal>::</literal> に置き換えます。
+    IPv4 射影アドレスでは、末尾のドット区切り 10 進数形式の部分を 16 進数で書き直します。
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$url = new \Uri\WhatWg\Url("https://[2001:0DB8:0:0:0:0:0:1]/");
+echo $url->getAsciiHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://[::FFFF:192.0.2.1]/");
+echo $url->getAsciiHost(), "\n";
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+[2001:db8::1]
+[::ffff:c000:201]
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-whatwg-url.getasciihost.example.opaque">
+   <title>不透明なホスト</title>
+   <simpara>
+    <literal>demo</literal> スキームは特別なスキームではないので、パーサーはホストを不透明なホストとして扱います。
+    このメソッドは、パーセントエンコードされたオクテット <literal>%65</literal> をそのまま残します。
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$url = new \Uri\WhatWg\Url("demo://%65xample.com/path");
+echo $url->getAsciiHost(), "\n";
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+%65xample.com
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-whatwg-url.getasciihost.example.empty">
+   <title>ホストが空の場合</title>
+   <simpara>
+    <literal>//</literal> の後にはオーソリティが続きます。
+    パスは次のスラッシュから始まるので、ホストは空文字列です。
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$url = new \Uri\WhatWg\Url("demo:///path");
+var_dump($url->getAsciiHost());
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+string(0) ""
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-whatwg-url.getasciihost.example.absent">
+   <title>ホストがない場合</title>
+   <simpara>
+    <literal>demo:/path</literal> では、<literal>demo</literal> がスキーム、<literal>/path</literal> がパスです。
+    オーソリティがないので、このメソッドは &null; を返します。
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$url = new \Uri\WhatWg\Url("demo:/path");
+var_dump($url->getAsciiHost());
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+NULL
 ]]>
    </screen>
   </example>
