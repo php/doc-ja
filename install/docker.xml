@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- $Revision$ -->
+<!-- EN-Revision: 9465799d7989a93b7df2ddf6ab211e32435eacbb Maintainer: KentarouTakeda Status: ready -->
+<chapter xml:id="install.docker" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <title>Docker でのインストール</title>
+
+ <simpara>
+  <link xlink:href="https://hub.docker.com/_/php">Docker Hub の php イメージ</link>を使うと、
+  PHP をホストシステムにインストールすることなく、コンテナの中で実行することもできます。
+  このイメージは Docker 公式イメージで、Docker コミュニティがメンテナンスしています。
+  PHP のバージョンと、<literal>cli</literal>、<literal>fpm</literal>、
+  <literal>apache</literal> などのバリアントは、タグで選びます。
+  これらの一覧は、イメージのページにあります。
+ </simpara>
+
+ <sect1 xml:id="install.docker.cli" annotations="chunk:false">
+  <title>コマンドラインスクリプトの実行</title>
+  <simpara>
+   次のコマンドは、カレントディレクトリにある <filename>script.php</filename> を、
+   <link linkend="features.commandline">コマンドライン版の PHP</link> で実行します。
+   スクリプトが終了すると、コンテナは削除されます。
+  </simpara>
+  <informalexample>
+   <programlisting role="shell">
+<![CDATA[
+docker run --rm --init -v .:/app -w /app php:8.6-cli php script.php
+]]>
+   </programlisting>
+  </informalexample>
+ </sect1>
+
+ <sect1 xml:id="install.docker.apache" annotations="chunk:false">
+  <title>Apache での Web サイトの配信</title>
+  <simpara>
+   <literal>apache</literal> バリアントは、<filename>/var/www/html</filename>
+   にあるファイルを配信します。次のコマンドは、カレントディレクトリのファイルを
+   <literal>http://localhost:8080/</literal> で配信します。
+   ローカルマシンからしかアクセスできません。
+   ルート URL を開くには、<filename>index.php</filename> か
+   <filename>index.html</filename> が必要です。
+   サーバーは <command>docker stop my-website</command> で停止できます。
+  </simpara>
+  <informalexample>
+   <programlisting role="shell">
+<![CDATA[
+docker run -d --rm --name my-website -p 127.0.0.1:8080:80 -v .:/var/www/html php:8.6-apache
+]]>
+   </programlisting>
+  </informalexample>
+ </sect1>
+
+ <sect1 xml:id="install.docker.extensions" annotations="chunk:false">
+  <title>拡張モジュールの追加</title>
+  <simpara>
+   PHP のソースコードに含まれている拡張モジュールのうち、イメージで有効になっていないものは、
+   付属の <command>docker-php-ext-install</command> スクリプトを使って、
+   <filename>Dockerfile</filename> の中で追加できます。
+   拡張モジュールによっては、先にシステムライブラリもインストールしておく必要があります。
+   ソースコードに含まれていない拡張モジュールは、<link linkend="install.pie">PIE</link>
+   などを使って別途インストールする必要があります。
+  </simpara>
+  <example>
+   <title><filename>Dockerfile</filename> で <literal>pdo_mysql</literal> 拡張モジュールを追加する</title>
+   <programlisting role="dockerfile">
+<![CDATA[
+FROM php:8.6-cli
+RUN docker-php-ext-install pdo_mysql
+]]>
+   </programlisting>
+  </example>
+  <simpara>
+   あとはイメージをビルドし、公式イメージの代わりに使います。
+   Web サイトを配信する場合は、<filename>Dockerfile</filename> を
+   <literal>php:8.6-apache</literal> から始めます。
+  </simpara>
+  <informalexample>
+   <programlisting role="shell">
+<![CDATA[
+docker build -t my-php .
+docker run --rm --init -v .:/app -w /app my-php php script.php
+]]>
+   </programlisting>
+  </informalexample>
+  <simpara>
+   <link linkend="install.composer">Composer</link> はイメージに含まれていません。
+  </simpara>
+ </sect1>
+
+ <sect1 xml:id="install.docker.ini" annotations="chunk:false">
+  <title>設定</title>
+  <simpara>
+   環境変数 <envar>PHP_INI_DIR</envar> が示すディレクトリには、
+   <filename>php.ini-development</filename> と <filename>php.ini-production</filename>
+   が用意されています。ただし、
+   <link linkend="configuration.file"><filename>php.ini</filename></link>
+   そのものは置かれていないので、<filename>Dockerfile</filename> でどちらかを
+   <filename>php.ini</filename> にして使います。
+  </simpara>
+  <informalexample>
+   <programlisting role="dockerfile">
+<![CDATA[
+FROM php:8.6-cli
+RUN mv "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
+]]>
+   </programlisting>
+  </informalexample>
+ </sect1>
+</chapter>
