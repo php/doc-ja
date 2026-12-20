@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: cbfc5d5d55d682c185583561295462a6d5ca0ea1 Maintainer: takagi Status: ready -->
+<!-- EN-Revision: 303eeded96a4ad5de8b50322434968f96be622c1 Maintainer: takagi Status: ready -->
 <!-- CREDITS: hirokawa,mumumu -->
 <refentry xml:id="function.set-error-handler" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
@@ -37,11 +37,13 @@
    それにあわせて適切に動作させることは可能です。
   </para>
 
-  <para>
-   ユーザーハンドラ関数は、必要に応じて <function>exit</function> を
-   コールすることで、スクリプトを停止させる責任があることにも注意しましょう。
-   エラーハンドラ関数がリターンした場合、エラーが発生した次の行から実行が継続されます。
-  </para>
+  <simpara>
+   ユーザー定義のハンドラは、<function>exit</function> をコールするなどして
+   実行を停止できます。
+   ハンドラが &false; 以外の値を返した場合、エラーが発生した箇所から実行が再開されます。
+   &false; を返した場合、PHP 標準のエラーハンドラが処理を引き継ぎます。
+   例えば <constant>E_USER_ERROR</constant> の場合、標準のエラーハンドラは実行を終了します。
+  </simpara>
   <para>
    以下のエラータイプは、ユーザー定義の関数では扱えません。
    <constant>E_ERROR</constant>, <constant>E_PARSE</constant>,
@@ -77,70 +79,69 @@
         <type>bool</type><methodname><replaceable>handler</replaceable></methodname>
         <methodparam><type>int</type><parameter>errno</parameter></methodparam>
         <methodparam><type>string</type><parameter>errstr</parameter></methodparam>
-        <methodparam choice="opt"><type>string</type><parameter>errfile</parameter></methodparam>
-        <methodparam choice="opt"><type>int</type><parameter>errline</parameter></methodparam>
-        <methodparam choice="opt"><type>array</type><parameter>errcontext</parameter></methodparam>
+        <methodparam><type>string</type><parameter>errfile</parameter></methodparam>
+        <methodparam><type>int</type><parameter>errline</parameter></methodparam>
        </methodsynopsis>
-       <variablelist>
-        <varlistentry>
-         <term><parameter>errno</parameter></term>
-         <listitem>
-          <simpara>
-           最初のパラメータ <parameter>errno</parameter> は、発生させる
-           エラーのレベルが整数で渡されます。
-          </simpara>
-         </listitem>
-        </varlistentry>
-        <varlistentry>
-         <term><parameter>errstr</parameter></term>
-         <listitem>
-          <simpara>
-           2 番目のパラメータ <parameter>errstr</parameter> は、
-           エラーメッセージが文字列で渡されます。
-          </simpara>
-         </listitem>
-        </varlistentry>
-        <varlistentry>
-         <term><parameter>errfile</parameter></term>
-         <listitem>
-          <simpara>
-           コールバックが第3引数 <parameter>errfile</parameter> を受け入れる場合、
-           エラーが発生したファイルの名前が文字列で渡されます。
-          </simpara>
-         </listitem>
-        </varlistentry>
-        <varlistentry>
-         <term><parameter>errline</parameter></term>
-         <listitem>
-          <simpara>
-           コールバックが第4引数 <parameter>errline</parameter> を受け入れる場合、
-           エラーが発生した行番号が整数で渡されます。
-          </simpara>
-         </listitem>
-        </varlistentry>
-        <varlistentry>
-         <term><parameter>errcontext</parameter></term>
-         <listitem>
-          <simpara>
-           コールバックが第5引数 <parameter>errcontext</parameter> を受け入れる場合、
-           エラーが発生した場所のアクティブシンボルテーブルが配列で渡されます。
-           つまり、エラーが発生したスコープ内でのすべての変数の内容を格納した
-           配列が <parameter>errcontext</parameter> だということです。
-           ユーザーエラーハンドラは、決してエラーコンテキストを書き換えては
-           いけません。
-          </simpara>
-          <warning xmlns="http://docbook.org/ns/docbook">
-           <simpara>
-            このパラメータは PHP 7.2.0 以降では <emphasis>推奨されなくなり</emphasis>、
-            PHP 8.0.0 で <emphasis>削除されました</emphasis>。
-            関数がこのパラメータをデフォルト値なしで定義していると、
-            ハンドラが呼び出された時に "too few arguments" エラーが発生します。
-           </simpara>
-          </warning>
-         </listitem>
-        </varlistentry>
-       </variablelist>
       </para>
+      <simpara>
+       PHP 8.0.0 以降、ハンドラには 4 つの引数が渡されます。
+       ユーザー定義のハンドラでは、使わない引数を宣言しなくてもかまいません。
+       宣言しなかった引数にも、<function>func_get_args</function> でアクセスできます。
+      </simpara>
+      <variablelist>
+       <varlistentry>
+        <term><parameter>errno</parameter></term>
+        <listitem>
+         <simpara>
+          最初のパラメータ <parameter>errno</parameter> は、発生させる
+          エラーのレベルが整数で渡されます。
+         </simpara>
+        </listitem>
+       </varlistentry>
+       <varlistentry>
+        <term><parameter>errstr</parameter></term>
+        <listitem>
+         <simpara>
+          2 番目のパラメータ <parameter>errstr</parameter> は、
+          エラーメッセージが文字列で渡されます。
+         </simpara>
+        </listitem>
+       </varlistentry>
+       <varlistentry>
+        <term><parameter>errfile</parameter></term>
+        <listitem>
+         <simpara>
+          3 番目の引数は、エラーが発生したファイルの名前です。
+         </simpara>
+        </listitem>
+       </varlistentry>
+       <varlistentry>
+        <term><parameter>errline</parameter></term>
+        <listitem>
+         <simpara>
+          4 番目の引数は、エラーが発生した行番号です。
+         </simpara>
+        </listitem>
+       </varlistentry>
+       <varlistentry>
+        <term><parameter>errcontext</parameter></term>
+        <listitem>
+         <simpara>
+          PHP 8.0.0 より前のバージョンでは、5 番目の引数 <parameter>errcontext</parameter> で、
+          エラーが発生したスコープにある変数の配列を受け取れましたが、
+          ユーザーエラーハンドラでエラーコンテキストを書き換えることは許されていませんでした。
+         </simpara>
+         <warning xmlns="http://docbook.org/ns/docbook">
+          <simpara>
+           このパラメータは PHP 7.2.0 以降では <emphasis>推奨されなくなり</emphasis>、
+           PHP 8.0.0 で <emphasis>削除されました</emphasis>。
+           関数がこのパラメータをデフォルト値なしで定義していると、
+           ハンドラが呼び出された時に "too few arguments" エラーが発生します。
+          </simpara>
+         </warning>
+        </listitem>
+       </varlistentry>
+      </variablelist>
       <para>
        この関数が &false; を返した場合は、通常のエラーハンドラが処理を引き継ぎます。
       </para>
@@ -169,11 +170,19 @@
 
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
-  <para>
-   前に定義されたエラーハンドラ(ある場合)を <type>callable</type>
-   として返します。
+  <simpara>
+   前に定義されたエラーハンドラ(ある場合)を返します。
+   戻り値は、それを定義したときに <function>set_error_handler</function>
+   に渡した値そのものです。
    組み込みのエラーハンドラを使用している場合は &null; を返します。
-  </para>
+  </simpara>
+  <note>
+   <simpara>
+    戻り値は、受け取ったスコープから見て <type>callable</type> であるとは限りません。
+    例えば private メソッドを指す配列は、ハンドラを設定したクラスの中では
+    呼び出せても、クラスの外からは呼び出せません。
+   </simpara>
+  </note>
  </refsect1>
 
  <refsect1 role="changelog">
