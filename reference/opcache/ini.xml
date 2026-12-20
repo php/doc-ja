@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: 8cdccd62091924e8fdec3424c748c3a34f279ceb Maintainer: satoruyoshida Status: ready -->
+<!-- EN-Revision: 2152dea43b27c66d550b9d6f3ef179f33898932f Maintainer: satoruyoshida Status: ready -->
 <!-- CREDITS: mumumu -->
 <sect1 xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink" xml:id="opcache.configuration">
  &reftitle.runtime;
@@ -487,9 +487,24 @@
    </term>
    <listitem>
     <simpara>
-     有効にすると、OPcache は現行の作業ディレクトリをスクリプト・キーに追加します。
-     その方法によって、同じ基底名を持つファイル同士で起こりうる衝突を回避します。
+     有効にすると、OPcache は相対パスでインクルードされたスクリプトのキーに、
+     現在の作業ディレクトリ、<link linkend="ini.include-path">include_path</link>、
+     インクルード元のスクリプトのディレクトリを追加します。
+     これにより、同じ相対パスでインクルードされた別々のファイルが衝突するのを避けられます。
      このディレクティブを無効にするとパフォーマンスが向上しますが、既存のアプリケーションを破壊するかもしれません。
+    </simpara>
+    <simpara>
+     無効にすると、相対パスだけがそのままキーになります。
+     たとえば、<filename>foo/x.php</filename> と
+     <filename>bar/y.php</filename> の両方に
+     <code>include 'config.php';</code> があった場合、
+     2 回目のインクルードでは <filename>bar/config.php</filename> ではなく、
+     1 回目でキャッシュされた <filename>foo/config.php</filename> が実行されてしまいます。
+    </simpara>
+    <simpara>
+     このディレクティブは、絶対パスやストリームラッパー経由でインクルードされたスクリプトには影響しません。
+     <link linkend="ini.opcache.revalidate-path">opcache.revalidate_path</link>
+     が有効な場合も同様です。
     </simpara>
    </listitem>
   </varlistentry>
@@ -538,10 +553,20 @@
    </term>
    <listitem>
     <simpara>
-     無効にすると、
-     同一の <link linkend="ini.include-path">include_path</link> を使用する、
-     キャッシュされた既存のファイルが再利用されます。
-     したがって、同じ名前を持つファイルが include_path の他の部分にあると、それは見つかりません。
+     無効にすると、OPcache はまず <function>include</function> や
+     <function>require</function> に渡されたパスをキーにして、
+     キャッシュされたスクリプトを探します
+     (<link linkend="ini.opcache.use-cwd">opcache.use_cwd</link> を参照ください)。
+     見つかったスクリプトは、パスを解決し直すことなく、そのまま使われます。
+     したがって、パスが別のファイルを指すようになっていても、キャッシュ済みのスクリプトが実行されます。
+     たとえば、<link linkend="ini.include-path">include_path</link>
+     で先に検索されるディレクトリに同じ名前のファイルを追加しても、そのファイルは見つかりません。
+     また、パスに含まれるシンボリックリンクのリンク先を別のディレクトリに変えても、
+     新しいリンク先はたどられません。
+    </simpara>
+    <simpara>
+     有効にすると、パスを毎回ファイルの実際のパスに解決し、解決後のパスをキーにしてキャッシュされたスクリプトを探します。
+     速度は遅くなりますが、その時点でパスが指しているファイルが常に使われます。
     </simpara>
    </listitem>
   </varlistentry>
@@ -1054,6 +1079,12 @@ function getA() { return A; }
      もしくは共有メモリ上の opcode キャッシュをリセットした場合のパフォーマンスを向上させます。
      デフォルトは <literal>""</literal> で、これはファイルベースのキャッシュを無効にします。
     </simpara>
+    <note>
+     <simpara>
+      PHP 8.0.0 以降では、JIT が有効な場合、
+      新たにコンパイルされたスクリプトはファイルキャッシュに保存されません。
+     </simpara>
+    </note>
    </listitem>
   </varlistentry>
   <varlistentry xml:id="ini.opcache.file-cache-only">
