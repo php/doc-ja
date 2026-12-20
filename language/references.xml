@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: 5053deabda3ced774b09150978cfb7d0b63a96a5 Maintainer: hirokawa Status: ready -->
+<!-- EN-Revision: 42c994e20367d2874e7e2a618789070b21d5783c Maintainer: hirokawa Status: ready -->
 <!-- CREDITS: takagi,mumumu -->
  <chapter xml:id="language.references" xmlns="http://docbook.org/ns/docbook" annotations="interactive">
   <title>リファレンスの説明</title>
@@ -264,37 +264,40 @@ print $a;
   <sect1 xml:id="language.references.arent">
    <title>リファレンスが行わないこと</title>
    <para>
-    これまでに説明したように、リファレンスはポインタではありません。このため、
-    次の例は期待通りに動作しません。
+    リファレンスはポインタではありません。引数にリファレンスを代入しても、
+    その引数が関数の中で別の変数の内容を指すようになるだけです。
     <informalexample>
      <programlisting role="php" annotations="non-interactive">
 <![CDATA[
 <?php
+
 function foo(&$var)
 {
-    $var =& $GLOBALS["baz"];
+    $var =& $GLOBALS['baz'];
+    $var = 3;
 }
 
-foo($bar); 
+$bar = 1;
+$baz = 2;
+foo($bar);
+
+echo $bar, "\n"; // 1
+echo $baz, "\n"; // 3
 ]]>
      </programlisting>
     </informalexample>
    </para>
    <simpara>
-    ここでの動作としては、関数 <varname>foo</varname> の
-    <varname>$var</varname> はコール側の <varname>$bar</varname>
-    と関連付けられますが、<varname>$GLOBALS["baz"]</varname>
-    に再結合されるといったものになります。
-    コール側のスコープにある <varname>$bar</varname> を、
-    リファレンスを使って関数内の何かに結合することはできません。
-    なぜなら、<varname>$bar</varname> は関数
-    <varname>foo</varname> からは利用できないからです
-    （この変数は <varname>$var</varname> として表されていますが、
-    <varname>$var</varname> はその変数の内容のみを有しており、
-    コール側の <link linkend="features.gc.refcounting-basics">シンボルテーブル</link> で名前と変数を結合したものではありません）。
-    関数内で指定した変数を参照するには、<link 
-    linkend="language.references.return">リファレンス返し</link>
-    が使用可能です。
+    <function>foo</function> を呼び出すと、<varname>$var</varname> と
+    <varname>$bar</varname> は同じ内容を指します。
+    リファレンスの代入で、<varname>$var</varname> は
+    <code>$GLOBALS['baz']</code> と同じ内容を指すようになりますが、呼び出し元の
+    <link linkend="features.gc.refcounting-basics">シンボルテーブル</link>
+    にある <varname>$bar</varname> は、引き続き元の内容を指します。
+    続く <varname>$var</varname> への代入で <varname>$baz</varname> は 3 に変わり、
+    <varname>$bar</varname> は 1 のままです。
+    関数から <link linkend="language.references.return">リファレンスを返す</link>
+    と、呼び出し元の変数がどの変数の内容を指すかを、関数の中で決められます。
    </simpara>
   </sect1>
   
