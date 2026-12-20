@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: 4fc9f9ea7ba36a383613ede343a0820f5cc46aa2 Maintainer: mumumu Status: ready -->
+<!-- EN-Revision: 6d41012aedc3972377d7d0af72d27bc0848b9c4a Maintainer: mumumu Status: ready -->
 <sect1 xml:id="language.operators.comparison">
  <title>比較演算子</title>
  <titleabbrev>比較演算子</titleabbrev>
@@ -509,14 +509,20 @@ if (isset($_POST['action'])) {
     </programlisting>
    </example>
    式 <literal>(expr1) ?? (expr2)</literal> は、
-   <replaceable>expr1</replaceable> が &null; である場合は <replaceable>expr2</replaceable>
-   と評価され、それ以外の場合は <replaceable>expr1</replaceable> と評価されます。
+   <replaceable>expr1</replaceable> が存在して &null; でない場合は、その値を返します。
+   それ以外の場合は、<replaceable>expr2</replaceable> を評価して返します。
   </para>
-  <para>
-   この演算子は、左側の値が存在しない場合でも notice や warning が発生しません。
-   <function>isset</function> と同じ挙動です。
-   これは、配列のキーを扱う場合に便利です。
-  </para>
+  <simpara>
+   <function>isset</function> と同じく、左オペランドの変数、配列の要素、
+   オブジェクトのプロパティが未定義であっても、notice や警告は発生しません。
+   <literal>$object?-&gt;width() ?? 'fallback'</literal> のように、
+   未定義の変数に対して <link linkend="language.oop5.basic.nullsafe">nullsafe</link>
+   メソッドを 1 回だけ呼び出す場合も同様です。
+   <literal>$object?-&gt;a()?-&gt;b() ?? 'fallback'</literal>
+   のように呼び出しを連鎖させた場合は、<varname>$object</varname> が未定義だと警告が発生します。
+   未定義の配列の要素やプロパティに対してメソッドを呼び出す場合も、警告が発生します。
+   関数の引数など、左オペランドの中の別の箇所で警告が発生することもあります。
+  </simpara>
   <note>
    <simpara>
     Null 合体演算子は式であることに注意しましょう。変数として評価されるのではなく、式の結果として評価されます。
@@ -527,11 +533,13 @@ if (isset($_POST['action'])) {
   </note>
 
   <note>
-   <para>
-    Null 合体演算子の優先順位は低いです。
-    (文字列結合や、算術演算子のような)
-    他の演算子と組み合わせる場合には、おそらくカッコが必要になるでしょう。
-   </para>
+   <simpara>
+    null 合体演算子の優先順位は、文字列結合演算子や算術演算子より低いです。
+    以下の最初の文では、文字列結合全体が <literal>??</literal> の左オペランドになり、
+    結合する際に未定義の <varname>$name</varname> を読み取るので警告が発生します。
+    2 番目の文では、カッコによって <varname>$name</varname> が <literal>??</literal>
+    の左オペランドになります。
+   </simpara>
    <programlisting role="php">
 <![CDATA[
 <?php
