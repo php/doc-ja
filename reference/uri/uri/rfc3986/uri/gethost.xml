@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: 9bf8b904f30d04adcccd3e202c9e870b79284789 Maintainer: KentarouTakeda Status: ready -->
+<!-- EN-Revision: 4b7fc0571bd7e2f6b9f131ca8f69cd40883ee18e Maintainer: KentarouTakeda Status: ready -->
 
 <refentry xml:id="uri-rfc3986-uri.gethost" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  <refnamediv>
@@ -35,13 +35,25 @@
  <refsect1 role="examples">
   &reftitle.examples;
   <example xml:id="uri-rfc3986-uri.gethost.example.basic">
-   <title><methodname>Uri\Rfc3986\Uri::getHost</methodname> の基本的な例</title>
+   <title>登録名</title>
+   <simpara>
+    RFC 3986 では、次の例のホストは登録名として扱われます。
+    このメソッドは英字を小文字にし、パーセントエンコードされた非予約文字をデコードするので、<literal>%65</literal> は <literal>e</literal> になります。
+   </simpara>
    <programlisting role="php">
 <![CDATA[
 <?php
 $uri = new \Uri\Rfc3986\Uri("https://example.com");
+echo $uri->getHost(), "\n";
 
-echo $uri->getHost();
+$uri = new \Uri\Rfc3986\Uri("https://EXAMPLE.com/");
+echo $uri->getHost(), "\n";
+
+$uri = new \Uri\Rfc3986\Uri("https://%65xample.com/");
+echo $uri->getHost(), "\n";
+
+$uri = new \Uri\Rfc3986\Uri("https://3221225985/");
+echo $uri->getHost(), "\n";
 ?>
 ]]>
    </programlisting>
@@ -49,6 +61,123 @@ echo $uri->getHost();
    <screen>
 <![CDATA[
 example.com
+example.com
+example.com
+3221225985
+]]>
+   </screen>
+   <simpara>
+    <literal>192.0.2.1</literal> の 4 つのオクテットを、先頭を最上位バイトとして 1 つの 32 ビット符号なし整数にすると、10 進数で <literal>3221225985</literal> になります。
+    そのため、この数字だけの名前を IPv4 アドレスとして解釈するネットワーククライアントもあります。
+    接続先を IP アドレスで制限するアプリケーションは、クライアントが接続する IP アドレスを確認すべきです。
+   </simpara>
+  </example>
+  <example xml:id="uri-rfc3986-uri.gethost.example.ipv4">
+   <title>IPv4 アドレス</title>
+   <simpara>
+    RFC 3986 では、先頭にゼロのない 10 進数のオクテット 4 つをドットで区切ったものが IPv4 アドレスとして扱われます。
+    このメソッドは、ドット区切り 10 進数形式を返します。
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$uri = new \Uri\Rfc3986\Uri("https://192.0.2.1/");
+echo $uri->getHost(), "\n";
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+192.0.2.1
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-rfc3986-uri.gethost.example.ipv6">
+   <title>IPv6 アドレス</title>
+   <simpara>
+    このメソッドは 16 進数の英字を小文字にしますが、それ以外は IPv6 アドレスの表記をそのまま残します。
+    そのため、等価な IPv6 アドレスでも、文字列表現が異なる場合があります。
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$uri = new \Uri\Rfc3986\Uri("https://[2001:0DB8:0:0:0:0:0:1]/");
+echo $uri->getHost(), "\n";
+
+$uri = new \Uri\Rfc3986\Uri("https://[::FFFF:192.0.2.1]/");
+echo $uri->getHost(), "\n";
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+[2001:0db8:0:0:0:0:0:1]
+[::ffff:192.0.2.1]
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-rfc3986-uri.gethost.example.ipvfuture">
+   <title>IPvFuture アドレス</title>
+   <simpara>
+    角括弧の中の IPvFuture リテラルは <literal>v</literal> で始まり、その後にバージョンを表す 1 桁以上の 16 進数、ドット、アドレスが続きます。
+    このメソッドは、リテラル中の英字を小文字にします。
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$uri = new \Uri\Rfc3986\Uri("https://[v1.Example:ABC]/");
+echo $uri->getHost(), "\n";
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+[v1.example:abc]
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-rfc3986-uri.gethost.example.empty">
+   <title>ホストが空の場合</title>
+   <simpara>
+    <literal>//</literal> の後にはオーソリティが続きます。
+    パスは次のスラッシュから始まるので、ホストは空文字列です。
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$uri = new \Uri\Rfc3986\Uri("demo:///path");
+var_dump($uri->getHost());
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+string(0) ""
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-rfc3986-uri.gethost.example.absent">
+   <title>ホストがない場合</title>
+   <simpara>
+    <literal>demo:/path</literal> では、<literal>demo</literal> がスキーム、<literal>/path</literal> がパスです。
+    オーソリティがないので、このメソッドは &null; を返します。
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$uri = new \Uri\Rfc3986\Uri("demo:/path");
+var_dump($uri->getHost());
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+NULL
 ]]>
    </screen>
   </example>
