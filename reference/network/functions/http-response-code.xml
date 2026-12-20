@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$  -->
-<!-- EN-Revision: 0c9c2dd669fe9395eaa73d487fbd160f9057429a Maintainer: satoruyoshida Status: ready -->
+<!-- EN-Revision: a4ee21ca66a430ca6b3530105ddbca146ac24f21 Maintainer: satoruyoshida Status: ready -->
 <refentry xml:id="function.http-response-code" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  <refnamediv>
   <refname>http_response_code</refname>
@@ -49,6 +49,53 @@
    かつ Web サーバー環境以外 (CLI アプリケーションなど) で実行した場合
    (ただし、事前にレスポンスのステータスが設定されていない場合に限る) には、&true; を返します。
   </para>
+  <simpara>
+   PHP 8.3.0 以降では、<parameter>response_code</parameter> が
+   <literal>0</literal> 以外で、ヘッダが既に送信されている場合、
+   レスポンスコードは変更されず、<constant>E_WARNING</constant>
+   が発生し、&false; を返します。
+  </simpara>
+  <simpara>
+   <parameter>response_code</parameter> が <literal>0</literal> 以外で、
+   <function>header</function> でステータス行
+   (<literal>header('HTTP/...')</literal>) を設定済みの場合、
+   以降の <function>http_response_code</function>
+   の呼び出しは新しいコードを返しますが、
+   クライアントに送信されるステータスが変わるかどうかは SAPI 次第です。
+   この場合、PHP 8.5.0 以降では <constant>E_WARNING</constant> が発生します。
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.5.0</entry>
+      <entry>
+       <parameter>response_code</parameter> が <literal>0</literal> 以外で、
+       <function>header</function> でステータス行を設定済みの場合、
+       <constant>E_WARNING</constant> が発生するようになりました。
+      </entry>
+     </row>
+     <row>
+      <entry>8.3.0</entry>
+      <entry>
+       <parameter>response_code</parameter> が <literal>0</literal> 以外で、
+       ヘッダが既に送信されている場合、<constant>E_WARNING</constant>
+       が発生し、&false; を返すようになりました。
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
  </refsect1>
 
  <refsect1 role="examples">
@@ -83,13 +130,15 @@ int(404)
 <?php
 
 // 現在のデフォルトのレスポンスコードを取得します
-var_dump(http_response_code());
+$default = http_response_code();
 
-// レスポンスコードを設定します
-var_dump(http_response_code(201));
+// 出力の前に、レスポンスコードを設定します
+$previous = http_response_code(201);
 
 // 新しいレスポンスコードを取得します
-var_dump(http_response_code());
+$current = http_response_code();
+
+var_dump($default, $previous, $current);
 ?>
 ]]>
     </programlisting>
