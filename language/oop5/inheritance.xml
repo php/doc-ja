@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: dff848b17dafaabfb7662ffb5fecfcb04e3b771d Maintainer: takagi Status: ready -->
+<!-- EN-Revision: 1f35b364949a4b792e460cd7870ccc03f01128de Maintainer: takagi Status: ready -->
  <sect1 xml:id="language.oop5.inheritance" xmlns="http://docbook.org/ns/docbook">
   <title>オブジェクトの継承</title>
   <para>
@@ -19,10 +19,15 @@
    また、同じようなオブジェクトに機能を追加する際に、
    共通機能を再実装する必要がなくなります。
   </para>
-  <para>
+  <simpara>
    親クラスの private メソッドは、子クラスからアクセスすることができません。
    その結果として、子クラスは通常の継承のルールを無視して
    private メソッドそのものを再実装することができてしまいます。
+   親クラスで定義されたメソッドが、そのクラスの private メソッドを
+   <literal>$this</literal> 経由で呼び出すと、
+   子クラスで同じ名前のメソッドを宣言していても、親クラスの実装が使われます。
+   子クラスでそのメソッドをオーバーライドできるようにするには、
+   親クラスで <literal>protected</literal> または <literal>public</literal> として宣言します。
    しかし、PHP 8.0.0 より前のバージョンでは、
    <literal>final</literal> と <literal>static</literal>
    に関連する制限が private メソッドに適用されていました。
@@ -32,7 +37,55 @@
    なぜなら、static として宣言されたファクトリメソッドを使う場合に、
    コンストラクタを無効にする方法として <literal>private final</literal>
    が用いられるからです。
-  </para>
+  </simpara>
+  <example>
+   <title>継承したメソッドから private メソッドと protected メソッドを呼び出す</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+class BaseHandler
+{
+    public function run(): void
+    {
+        $this->prepare();
+        $this->handle();
+    }
+
+    private function prepare(): void
+    {
+        echo __METHOD__, PHP_EOL;
+    }
+
+    protected function handle(): void
+    {
+        echo __METHOD__, PHP_EOL;
+    }
+}
+
+class CustomHandler extends BaseHandler
+{
+    private function prepare(): void
+    {
+        echo __METHOD__, PHP_EOL;
+    }
+
+    protected function handle(): void
+    {
+        echo __METHOD__, PHP_EOL;
+    }
+}
+
+(new CustomHandler())->run();
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+BaseHandler::prepare
+CustomHandler::handle
+]]>
+   </screen>
+  </example>
   <simpara>
    メソッドやプロパティ、そして定数の
    <link linkend="language.oop5.visibility">アクセス権</link>

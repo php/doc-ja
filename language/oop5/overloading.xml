@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: 17c238517825dfb7ec3edfef5972acd944ffbc1e Maintainer: takagi Status: ready -->
+<!-- EN-Revision: 90470646a4805e453508483d7d7236a32818f746 Maintainer: takagi Status: ready -->
 <!-- CREDITS: hirokawa,shimooka,mumumu -->
 
  <sect1 xml:id="language.oop5.overloading" xmlns="http://docbook.org/ns/docbook">
@@ -120,15 +120,17 @@
    </note>
 
    <note>
-    <para>
-     PHP は、オーバーロードメソッドを、
-     同じオーバーロードメソッドから決してコールしません。
-     これはたとえば、<link linkend="object.get">__get()</link> の内部に <code>return $this->foo</code> というコードを書いたとしても、
-     <literal>foo</literal> というプロパティが定義されていなければ <constant>E_WARNING</constant> が発生し、&null; を返すということです。
-     2回目の <link linkend="object.get">__get()</link> のコールを行ったりはしません。
-     しかし、オーバーロードメソッドが、他のオーバーロードメソッドを暗黙のうちに呼び出す可能性はあります(たとえば、
-     <link linkend="object.set">__set()</link> が <link linkend="object.get">__get()</link> を呼び出す場合)。
-    </para>
+    <simpara>
+     オーバーロードメソッドがプロパティへのアクセスを処理している間は、
+     同じオブジェクトの同じプロパティにアクセスしても、
+     そのメソッドが暗黙のうちに再帰的に呼び出されることはありません。
+     オーバーロードメソッドから呼び出した関数の中で再びアクセスした場合も同じです。
+     たとえば、<literal>foo</literal> の読み取りを処理している
+     <link linkend="object.get">__get()</link> の内部に <code>return $this->foo</code> と書くと、
+     そのプロパティが未定義の場合は <constant>E_WARNING</constant> が発生し、&null; を返します。
+     ただし、他のオーバーロードメソッドが暗黙のうちに呼び出されることはあります。
+     たとえば、<link linkend="object.set">__set()</link> が <link linkend="object.get">__get()</link> を呼び出す場合です。
+    </simpara>
    </note>
 
    <example>
@@ -239,6 +241,16 @@ Notice: Undefined property via __get(): hidden in script on line 71 in script on
     </screen>
 
    </example>
+
+   <simpara>
+    この例の最後の行では、<varname>$hidden</varname> にクラスの外部からアクセスできないため、
+    <link linkend="object.get">__get()</link> がプロパティ名 <literal>hidden</literal>
+    で呼び出されます。
+    この notice は、<link linkend="object.get">__get()</link> の中で
+    <function>trigger_error</function> が発生させたものです。
+    原因はプロパティが存在しないことではなく、
+    <literal>hidden</literal> が <varname>$data</varname> のキーにないことです。
+   </simpara>
   </sect2>
 
   <sect2 xml:id="language.oop5.overloading.methods">
