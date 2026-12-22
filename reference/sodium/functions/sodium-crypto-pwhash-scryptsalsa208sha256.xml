@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: 96a8863cc0403bb23a99caff9a113b64f3524671 Maintainer: mumumu Status: ready -->
+<!-- EN-Revision: 364865c363c0ebce12dd4df6a185f7ff8e70c3cc Maintainer: mumumu Status: ready -->
 <refentry xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink" xml:id="function.sodium-crypto-pwhash-scryptsalsa208sha256">
  <refnamediv>
   <refname>sodium_crypto_pwhash_scryptsalsa208sha256</refname>
@@ -39,8 +39,9 @@
     <term><parameter>length</parameter></term>
     <listitem>
      <simpara>
-      生成するパスワードハッシュの長さ。
+      導出するキーの長さ。
       バイト単位で指定します。
+      16 以上でなければなりません。
      </simpara>
     </listitem>
    </varlistentry>
@@ -48,7 +49,8 @@
     <term><parameter>password</parameter></term>
     <listitem>
      <simpara>
-      ハッシュを生成するパスワード
+      キーの導出に使うパスワード。
+      空のパスワードも指定できますが、警告が発生します。
      </simpara>
     </listitem>
    </varlistentry>
@@ -61,9 +63,9 @@
       この値は予測されてはいけません。
       <function>random_bytes</function>
       のような良質な乱数のソースから生成されることが理想です。
-      そして、少なくとも長さが
-      <constant>SODIUM_CRYPTO_PWHASH_SCRYPTSALSA208SHA256_SALTBYTES</constant>
-      バイトである必要があります。
+      そして、長さが正確に
+      <link linkend="constant.sodium-crypto-pwhash-scryptsalsa208sha256-saltbytes"><constant>SODIUM_CRYPTO_PWHASH_SCRYPTSALSA208SHA256_SALTBYTES</constant></link>
+      (32) バイトである必要があります。
      </simpara>
     </listitem>
    </varlistentry>
@@ -74,6 +76,8 @@
       実際に行う計算処理の最大量。
       この値を大きくすると、
       キーを計算するのに必要なCPUサイクルが増加します。
+      この値は、<constant>SODIUM_CRYPTO_PWHASH_SCRYPTSALSA208SHA256_OPSLIMIT_INTERACTIVE</constant>
+      (524288) 以上でなければなりません。
       意図した使い方次第で、
       適切な値の上限値を設定するために、いくつかの定数が存在します。
       弱いものから強いものへと並べると、以下のとおりです:
@@ -86,6 +90,8 @@
     <listitem>
      <simpara>
       この関数が使用するメモリの最大値をバイト単位で指定します。
+      <constant>SODIUM_CRYPTO_PWHASH_SCRYPTSALSA208SHA256_MEMLIMIT_INTERACTIVE</constant>
+      (16777216) 以上でなければなりません。
       適切な値を選ぶために、ヘルパとなる定数が存在します。
       サイズの順に、以下の通りです:
       <constant>SODIUM_CRYPTO_PWHASH_SCRYPTSALSA208SHA256_MEMLIMIT_INTERACTIVE</constant> と <constant>SODIUM_CRYPTO_PWHASH_SCRYPTSALSA208SHA256_MEMLIMIT_SENSITIVE</constant> があります。
@@ -100,8 +106,67 @@
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
   <simpara>
-   指定された長さのバイト列を文字列として返します。
+   導出されたキーを、
+   ちょうど <parameter>length</parameter> バイトの生のバイナリ文字列として返します。
   </simpara>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <itemizedlist>
+   <listitem>
+    <simpara>
+     <parameter>length</parameter> が 0 以下の場合、
+     <exceptionname>ValueError</exceptionname> がスローされます。
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     <parameter>salt</parameter> の長さが
+     <constant>SODIUM_CRYPTO_PWHASH_SCRYPTSALSA208SHA256_SALTBYTES</constant> バイトでない場合、
+     <exceptionname>ValueError</exceptionname> がスローされます。
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     <parameter>opslimit</parameter> または <parameter>memlimit</parameter> が 0 以下の場合や、
+     サポートされる最小値を下回る場合、
+     <exceptionname>ValueError</exceptionname> がスローされます。
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     キーを導出できない場合
+     (たとえば、<parameter>length</parameter> が 1 から 15 までの場合)、
+     <exceptionname>SodiumException</exceptionname> がスローされます。
+    </simpara>
+   </listitem>
+  </itemizedlist>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.6.0</entry>
+      <entry>
+       引数が範囲外の場合、
+       <exceptionname>ValueError</exceptionname> がスローされるようになりました。
+       これより前のバージョンでは、
+       <exceptionname>SodiumException</exceptionname> がスローされていました。
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
  </refsect1>
 
 

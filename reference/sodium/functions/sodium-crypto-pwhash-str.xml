@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: 96a8863cc0403bb23a99caff9a113b64f3524671 Maintainer: mumumu Status: ready -->
+<!-- EN-Revision: 364865c363c0ebce12dd4df6a185f7ff8e70c3cc Maintainer: mumumu Status: ready -->
 <refentry xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink" xml:id="function.sodium-crypto-pwhash-str">
  <refnamediv>
   <refname>sodium_crypto_pwhash_str</refname>
@@ -31,6 +31,7 @@
     <listitem>
      <simpara>
       ハッシュを生成するパスワードを文字列で指定します。
+      空のパスワードも指定できますが、警告が発生します。
      </simpara>
     </listitem>
    </varlistentry>
@@ -41,6 +42,7 @@
       実際に行う計算処理の最大量。
       この値を大きくすると、
       キーを計算するのに必要なCPUサイクルが増加します。
+      この値は、サポートされる最小値 (現在は 1) 以上でなければなりません。
       意図した使い方次第で、
       適切な値の上限値を設定するために、いくつかの定数が存在します。
       弱いものから強いものへと並べると、以下のとおりです:
@@ -55,6 +57,7 @@
     <listitem>
      <simpara>
       この関数が使用するメモリの最大値をバイト単位で指定します。
+      サポートされる最小値 (現在は 8192 バイト) 以上でなければなりません。
       適切な値を選ぶために、ヘルパとなる定数が存在します。
       サイズの順に、以下の通りです:
       <constant>SODIUM_CRYPTO_PWHASH_MEMLIMIT_INTERACTIVE</constant>,
@@ -72,7 +75,12 @@
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
   <simpara>
-   ハッシュ化されたパスワードを返します。
+   ハッシュ化されたパスワードを、
+   (NUL バイトを含まない) ASCII 文字列として返します。
+   長さは最大で 127 バイトです。
+   現在の Argon2id フォーマットでは、
+   <parameter>opslimit</parameter> と <parameter>memlimit</parameter>
+   に INTERACTIVE の定数を指定すると 97 バイトになります。
   </simpara>
   <simpara>
    同じパスワードから同じパスワードハッシュを生成するには、
@@ -84,6 +92,51 @@
    <function>sodium_crypto_pwhash_str_verify</function>
    関数が、他の引数に関する情報を追加で保存せずにハッシュを検証できるのです。
   </simpara>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <itemizedlist>
+   <listitem>
+    <simpara>
+     <parameter>opslimit</parameter> または <parameter>memlimit</parameter> が 0 以下の場合や、
+     サポートされる最小値を下回る場合、
+     <exceptionname>ValueError</exceptionname> がスローされます。
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     ハッシュを計算できない場合
+     (たとえば、利用可能なメモリが足りない場合)、
+     <exceptionname>SodiumException</exceptionname> がスローされます。
+    </simpara>
+   </listitem>
+  </itemizedlist>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.6.0</entry>
+      <entry>
+       引数が範囲外の場合、
+       <exceptionname>ValueError</exceptionname> がスローされるようになりました。
+       これより前のバージョンでは、
+       <exceptionname>SodiumException</exceptionname> がスローされていました。
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
  </refsect1>
 
   <refsect1 role="examples">
