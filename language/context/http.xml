@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: cd7b68ef6d875369f7c2a7b8de30c55f00b0c029 Maintainer: takagi Status: ready -->
+<!-- EN-Revision: a279e741d9d16e3a0f72656b75662b2c87ddac1b Maintainer: takagi Status: ready -->
 <!-- Credits: mumumu -->
 
 <refentry xml:id="context.http" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink" annotations="verify_info:false" role="stream_context_option">
@@ -224,6 +224,16 @@
       <simpara>
        デフォルトは &null; です。
       </simpara>
+      <caution>
+       <simpara>
+        URL の解釈は、パーサーが従う標準仕様によって異なります。
+        URL の検証と取得で異なるパーサーを使うと、
+        検証を回避されるおそれがあります。
+        このオプションには、検証に使ったものと同じパーサーを指定しなければなりません。
+        デフォルトのパーサーは <function>parse_url</function> に基づくもので、
+        確立された標準仕様に準拠しておらず、無効な URL も受け入れます。
+       </simpara>
+      </caution>
      </listitem>
     </varlistentry>
    </variablelist>
@@ -330,6 +340,38 @@ $context = stream_context_create([
 ]);
 
 $result = file_get_contents('http://example.com/', false, $context);
+]]>
+   </programlisting>
+  </example>
+  <example xml:id="context.http.example-uri-parser-class">
+   <title>ホストの検査と URL の取得に同じパーサーを使う</title>
+   <simpara>
+    <classname>Uri\WhatWg\Url</classname> はバックスラッシュをホストの終わりとして扱いますが、
+    デフォルトのパーサーは <literal>@</literal> より後ろをホストとして扱います。
+    <parameter>uri_parser_class</parameter> にこのクラスを指定すると、リクエストは
+    <literal>allowed.example</literal> に送信されます。
+    指定しない場合、<literal>other.example</literal> に送信されてしまいます。
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+$input = 'http://allowed.example\@other.example/';
+
+$url = new \Uri\WhatWg\Url($input);
+var_dump($url->getAsciiHost());            // string(15) "allowed.example"
+var_dump(parse_url($input, PHP_URL_HOST)); // string(13) "other.example"
+
+if ($url->getAsciiHost() === 'allowed.example') {
+    $context = stream_context_create([
+        'http' => [
+            'uri_parser_class' => \Uri\WhatWg\Url::class,
+        ],
+    ]);
+
+    $result = file_get_contents($input, false, $context);
+}
+?>
 ]]>
    </programlisting>
   </example>
