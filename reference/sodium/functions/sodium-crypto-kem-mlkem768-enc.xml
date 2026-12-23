@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- $Revision$ -->
+<!-- EN-Revision: 54dbc568eba7b4d775785078ec601ddc5ba3a070 Maintainer: KentarouTakeda Status: ready -->
+<refentry xml:id="function.sodium-crypto-kem-mlkem768-enc" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <refnamediv>
+  <refname>sodium_crypto_kem_mlkem768_enc</refname>
+  <refpurpose>ML-KEM768 で、共有シークレットを生成してカプセル化する</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type>array</type><methodname>sodium_crypto_kem_mlkem768_enc</methodname>
+   <methodparam><type>string</type><parameter>public_key</parameter></methodparam>
+  </methodsynopsis>
+  <simpara>
+   ランダムな共有シークレットを生成し、<parameter>public_key</parameter> の所有者に向けてカプセル化します。
+  </simpara>
+  <simpara>
+   この関数が返す暗号文を受信側に送ると、受信側は <function>sodium_crypto_kem_mlkem768_dec</function> で共有シークレットを復元できます。共有シークレットそのものは、決して送信してはいけません。
+  </simpara>
+  <simpara>
+   ML-KEM768 は、FIPS 203 で標準化された、耐量子計算機暗号の鍵カプセル化メカニズムです。libsodium は、ほとんどの用途で、<function>sodium_crypto_kem_enc</function> が提供するハイブリッドの X-Wing を推奨しています。
+  </simpara>
+  <simpara>
+   鍵カプセル化メカニズムは、送信側が選んだメッセージを暗号化するものではありません。また、送信側と受信側のどちらも認証しません。共有シークレットは、対称鍵暗号の鍵の材料として使うものです。
+  </simpara>
+  &ext.sodium.requires-libsodium-1.0.22;
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <variablelist>
+   <varlistentry>
+    <term><parameter>public_key</parameter></term>
+    <listitem>
+     <simpara>
+      受信側の ML-KEM768 の公開鍵。長さは <constant>SODIUM_CRYPTO_KEM_MLKEM768_PUBLICKEYBYTES</constant> バイトです。
+     </simpara>
+    </listitem>
+   </varlistentry>
+  </variablelist>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <simpara>
+   2 つの文字列からなる、数値添字の配列を返します。暗号文 (<constant>SODIUM_CRYPTO_KEM_MLKEM768_CIPHERTEXTBYTES</constant> バイト) がインデックス <literal>0</literal> に、共有シークレット (<constant>SODIUM_CRYPTO_KEM_MLKEM768_SHAREDSECRETBYTES</constant> バイト) がインデックス <literal>1</literal> に入ります。
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <simpara>
+   <parameter>public_key</parameter> の長さが <constant>SODIUM_CRYPTO_KEM_MLKEM768_PUBLICKEYBYTES</constant> バイトでない場合や、鍵が不正でカプセル化に失敗した場合、<exceptionname>SodiumException</exceptionname> がスローされます。
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <example xml:id="function.sodium-crypto-kem-mlkem768-enc.example.basic">
+   <title><function>sodium_crypto_kem_mlkem768_enc</function> の例</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+// 受信側
+$keyPair = sodium_crypto_kem_mlkem768_keypair();
+$publicKey = sodium_crypto_kem_mlkem768_publickey($keyPair);
+$secretKey = sodium_crypto_kem_mlkem768_secretkey($keyPair);
+
+// 送信側: 受信側の公開鍵だけが必要です
+[$ciphertext, $senderSecret] = sodium_crypto_kem_mlkem768_enc($publicKey);
+
+// 受信側: 暗号文から、同じシークレットを復元します
+$recipientSecret = sodium_crypto_kem_mlkem768_dec($ciphertext, $secretKey);
+
+var_dump(hash_equals($senderSecret, $recipientSecret));
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+bool(true)
+]]>
+   </screen>
+  </example>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <simplelist>
+   <member><function>sodium_crypto_kem_mlkem768_dec</function></member>
+   <member><function>sodium_crypto_kem_mlkem768_keypair</function></member>
+   <member><function>sodium_crypto_kem_mlkem768_publickey</function></member>
+   <member><function>sodium_crypto_kem_enc</function></member>
+   <member><function>sodium_crypto_secretbox</function></member>
+  </simplelist>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->
