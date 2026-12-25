@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: 0133a72735be1e31b09a8276a819eaaed50f59d8 Maintainer: shimooka Status: ready -->
+<!-- EN-Revision: d0c8da1a51eeea8f277c8222684eb63ba45c89d7 Maintainer: shimooka Status: ready -->
 
  <reference xml:id="ref.pdo-pgsql" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
   <?phpdoc extension-membership="bundledexternal" ?>
@@ -46,6 +46,33 @@
       で変更した設定や一時テーブルなどのセッションの状態がリセットされます。
       <literal>PREPARE</literal> 文で作成したステートメントは残ります。
      </simpara>
+    </note>
+    <note>
+     <simpara>
+      PostgreSQL ドライバは、<methodname>PDOStatement::bindParam</methodname> での
+      <constant>PDO::PARAM_INPUT_OUTPUT</constant> をサポートしていません。
+      バインドした変数は、出力値で更新されません。
+      PostgreSQL は <literal>OUT</literal> パラメータと <literal>INOUT</literal>
+      パラメータの値を結果の行として返します。この行は
+      <methodname>PDOStatement::fetch</methodname> で取得できます。
+     </simpara>
+     <informalexample>
+      <programlisting role="php">
+<![CDATA[
+<?php
+// CREATE PROCEDURE double_value(INOUT val int) LANGUAGE plpgsql
+// AS $$ BEGIN val := val * 2; END; $$;
+
+$value = 2;
+$stmt = $dbh->prepare('CALL double_value(?)');
+$stmt->bindParam(1, $value, PDO::PARAM_INT);
+$stmt->execute();
+
+$row = $stmt->fetch(PDO::FETCH_ASSOC);
+echo $row['val']; // 4
+]]>
+      </programlisting>
+     </informalexample>
     </note>
    </section>
 
