@@ -61,3 +61,9 @@
 - backing type
   * 「基となる型」で統一
     - Backed Enum の `enum Suit: string` の `string` のように、case の値の型のこと
+- plaintext / ciphertext
+  * 暗号の文脈では「平文」「暗号文」で統一
+    - 「平文のパスワード」のように、暗号化していないデータを指す場合も「平文」 (cleartext も同じ)
+  * HTML などと対比した、書式のないテキストという意味なら「プレーンテキスト」
+  * encrypted message は「暗号化されたメッセージ」とし、「暗号文」と訳し分ける
+    - 暗号文と認証タグを合わせたものを指すことがあるため
