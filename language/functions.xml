@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: 010e4847d0fc63155f19aa867ce3ca4f62ddecc2 Maintainer: takagi Status: ready -->
+<!-- EN-Revision: e2203f4003f86f881f430b31be080f24eb7867dd Maintainer: takagi Status: ready -->
 <!-- CREDITS: hirokawa,mumumu,jdkfx -->
  <chapter xml:id="language.functions" xmlns="http://docbook.org/ns/docbook" annotations="interactive">
   <title>関数</title>
@@ -596,6 +596,15 @@ echo add(...$a);
      </example>
     </para>
 
+    <simpara>
+     PHP 8.0.0 以降では、キーが文字列の要素を展開すると、
+     <link linkend="functions.named-arguments">名前付き引数</link> として渡されます。
+     展開する 1 つの配列やオブジェクトの中で、文字列のキーの後に整数のキーがあると、
+     <exceptionname>Error</exceptionname> がスローされます。
+     同じ ... の構文は、配列を定義するときにも使えます。詳細は
+     <link linkend="language.types.array.unpacking">配列のアンパック</link> を参照ください。
+    </simpara>
+
     <para>
       通常のパラメータを、<literal>...</literal> の前に指定することもできます。
       この場合は、通常の引数リストにマッチしなかったのこりの引数が
@@ -747,11 +756,12 @@ foo(1, param: 2);
      </programlisting>
     </example>
 
-    <para>
+    <simpara>
      PHP 8.1.0 以降では、
      引数を ... で展開した後に 名前付き引数を指定することができます。
      名前付き引数は、展開済みの引数を上書きしては <emphasis>いけません</emphasis>。
-    </para>
+     逆に、名前付き引数の後に引数を展開すると、致命的なエラーになります。
+    </simpara>
 
     <example>
      <title>引数を展開した後に、名前付き引数を使う</title>
@@ -769,6 +779,47 @@ var_dump(foo(...[1, 2], b: 20)); // Fatal error. Named parameter $b overwrites p
 ]]>
      </programlisting>
     </example>
+
+    <simpara>
+     ユーザー定義関数に
+     <link linkend="functions.variable-arg-list">可変長引数</link> がある場合、
+     ほかのどの仮引数とも名前が一致しない名前付き引数は、
+     その名前をキーとして、可変長引数の配列に格納されます。
+    </simpara>
+
+    <example>
+     <title>可変長引数で名前付き引数を受け取る</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+function collect($first, ...$rest)
+{
+    var_dump($rest);
+}
+
+collect(first: 1, second: 2);
+?>
+]]>
+     </programlisting>
+     &example.outputs;
+     <screen>
+<![CDATA[
+array(1) {
+  ["second"]=>
+  int(2)
+}
+]]>
+     </screen>
+    </example>
+
+    <simpara>
+     <function>array_intersect</function> や <function>sprintf</function> など、
+     可変長引数を受け取る内部関数の大半は、
+     ほかのどの仮引数とも名前が一致しない名前付き引数を渡すと
+     <exceptionname>ArgumentCountError</exceptionname> をスローします。
+     ただし、<function>call_user_func</function> のように、
+     そうした実引数をコールバック関数へ渡すものもあります。
+    </simpara>
 
     <simpara>
      <function>session_set_save_handler</function> など一部の内部関数には、
@@ -967,9 +1018,9 @@ class Foo
     }
 }
 
-echo Foo::$variable ."\n"; // これは 'static property' を表示します。このスコープにおいて $variable が必要です。
+echo Foo::$variable ."\n"; // これは 'static property' を表示します。このスコープに $variable は必要ありません。
 $variable = "Variable";
-Foo::$variable();  // これは $foo->Variable() をコールします。このスコープでの $variable の内容を読むからです。
+Foo::$variable();  // これは Foo::Variable() をコールします。このスコープでの $variable の内容を読むからです。
 ]]>
      </programlisting>
      &example.outputs;
