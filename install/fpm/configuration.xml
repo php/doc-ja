@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: 5b4bfdfc809de5b31fcce97b2c9ee19a9c518fd8 Maintainer: takagi Status: ready -->
+<!-- EN-Revision: 15d0887f04731c5d4ccb2466b4f52265be23713e Maintainer: takagi Status: ready -->
 <!-- Credits: mumumu -->
 
   <sect1 xml:id="install.fpm.configuration" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
@@ -146,12 +146,12 @@
        <type>int</type>
       </term>
       <listitem>
-       <para>
+       <simpara>
         FPM がフォークするプロセスの最大数。
         多数のプール内で動的な PM を使う場合に、全体のプロセス数を制御するために用意されたものです。
         気をつけて使うようにしましょう。
         デフォルト値: 0
-       </para> 
+       </simpara>
       </listitem>
      </varlistentry>
      <varlistentry xml:id="process-priority">
@@ -793,6 +793,13 @@
         ワーカー内の環境をいったんクリアしてから、このプールの設定で指定された環境変数を追加します。
         デフォルト値: Yes
        </para> 
+       <simpara>
+        プールにユーザー名を設定している場合、FPM は環境をクリアした後、
+        そのユーザーの <envar>USER</envar> と <envar>HOME</envar> を設定します。
+        ただし、<literal>env[]</literal> で設定しているものは除きます。
+        <varname>$_SERVER</varname> に PHP 自身が追加する変数
+        (<literal>REQUEST_TIME</literal> など) は、環境に含まれないので、クリアの対象になりません。
+       </simpara>
       </listitem>
      </varlistentry>
      <varlistentry xml:id="security-limit-extensions">
@@ -1117,10 +1124,22 @@ php_admin_value[memory_limit] = 32M
      <filename>php.ini</filename> で定義された値を上書きするのではなく、
      新たに指定した値を追記することになります。
     </para>
-    <para>
+    <simpara>
+     プールで指定した PHP の設定は、<filename>php.ini</filename> の設定と同じようにプール全体に適用され、
+     ディレクティブの <link linkend="configuration.changes.modes">モード</link>
+     (どこで変更できるか) による制限を受けません。
+     ただし、PHP の起動時に読み込まれるディレクティブの中には、
+     この方法では変更できないものもあります。
+     <literal>php_value</literal> や <literal>php_flag</literal> で設定した値は、
+     ディレクティブのモードで許可されていれば、
+     <link linkend="configuration.file.per-user"><filename>.user.ini</filename> ファイル</link>
+     や <function>ini_set</function> で上書きできます。
+    </simpara>
+    <simpara>
      <literal>php_admin_value</literal> や <literal>php_admin_flag</literal>
-     で設定した値を <function>ini_set</function> で上書きすることはできません。
-    </para>
+     で設定した値を <function>ini_set</function> や
+     <filename>.user.ini</filename> ファイルで上書きすることはできません。
+    </simpara>
     <para>
      PHP の設定は、ウェブサーバーでも設定できます。
      <example>
@@ -1135,6 +1154,25 @@ fastcgi_param  PHP_ADMIN_VALUE "open_basedir=/var/www/htdocs";
 ]]>
       </programlisting>
      </example>
+     <note>
+      <simpara>
+       プールの設定と同じように、<literal>PHP_VALUE</literal> と
+       <literal>PHP_ADMIN_VALUE</literal> も、ディレクティブのモードによる制限を受けません。
+       <literal>PHP_VALUE</literal> で渡した値は、ディレクティブのモードで許可されていて、
+       そのディレクティブが <literal>php_admin_value</literal> や
+       <literal>PHP_ADMIN_VALUE</literal> で設定されていなければ、
+       <filename>.user.ini</filename> ファイルで上書きできます。
+      </simpara>
+     </note>
+     <warning>
+      <simpara>
+       <literal>PHP_VALUE</literal> や <literal>PHP_ADMIN_VALUE</literal> で渡した値は、
+       プールの <literal>php_admin_value</literal> を上書きし、
+       同じワーカープロセスが以降に処理するリクエストでも、引き続き有効です。
+       <literal>PHP_ADMIN_VALUE</literal> で設定したディレクティブは、
+       以降のリクエストでもロックされたままになります。
+      </simpara>
+     </warning>
      <caution>
       <para>
        これらの設定は fastcgi ヘッダーとして php-fpm に渡されるので、
