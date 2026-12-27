@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: fcd9214294f88b05862a538c6dd94c7872420139 Maintainer: hirokawa Status: ready -->
+<!-- EN-Revision: 0fca9da814b177b8bfb53f5d1e5dce6e55de4548 Maintainer: hirokawa Status: ready -->
 <!-- CREDITS: shimooka,mumumu -->
 <refentry xml:id="function.imagecolormatch" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
   <refname>imagecolormatch</refname>
-  <refpurpose>パレットイメージの色を True カラーイメージに近づける</refpurpose>
+  <refpurpose>画像のパレットを、同じ画像の truecolor 版に合わせて調整する</refpurpose>
  </refnamediv>
  <refsect1 role="description">
   &reftitle.description;
@@ -14,9 +14,16 @@
    <methodparam><type>GdImage</type><parameter>image1</parameter></methodparam>
    <methodparam><type>GdImage</type><parameter>image2</parameter></methodparam>
   </methodsynopsis>
-  <para>
-   パレットイメージの色を True カラーイメージに近づけます。
-  </para>
+  <simpara>
+   <parameter>image2</parameter> のパレットの各色を、
+   その色を使っている <parameter>image2</parameter> のピクセルと同じ位置にある、
+   <parameter>image1</parameter> のピクセルの平均色に置き換えます。
+  </simpara>
+  <simpara>
+   変更されるのは <parameter>image2</parameter> のパレットだけです。
+   各ピクセルのパレットインデックスはそのままで、
+   どのピクセルにも使われていないパレットの色は変更されません。
+  </simpara>
  </refsect1>
  <refsect1 role="parameters">
   &reftitle.parameters;
@@ -49,6 +56,19 @@
   </para>
  </refsect1>
 
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <simpara>
+   以下の場合、<exceptionname>ValueError</exceptionname> をスローします。
+  </simpara>
+  <simplelist>
+   <member><parameter>image1</parameter> が truecolor 画像でない</member>
+   <member><parameter>image2</parameter> がパレット画像でない</member>
+   <member><parameter>image1</parameter> と <parameter>image2</parameter> の大きさが異なる</member>
+   <member><parameter>image2</parameter> に色がひとつも割り当てられていない</member>
+  </simplelist>
+ </refsect1>
+
  <refsect1 role="changelog">
   &reftitle.changelog;
   <informaltable>
@@ -60,6 +80,15 @@
      </row>
     </thead>
     <tbody>
+     <row>
+      <entry>8.0.0</entry>
+      <entry>
+       画像の種類や大きさが期待されるものと異なる場合や、
+       <parameter>image2</parameter> に色が割り当てられていない場合、
+       <exceptionname>ValueError</exceptionname> をスローするようになりました。
+       これより前のバージョンでは、<constant>E_WARNING</constant> が発生し、&false; を返していました。
+      </entry>
+     </row>
      <row>
       <entry>8.0.0</entry>
       <entry>
@@ -83,29 +112,41 @@
    <programlisting role="php">
 <![CDATA[
 <?php
-// true color 画像とパレット画像を用意します
-$im1 = imagecreatefrompng('./gdlogo.png');
-$im2 = imagecreate(imagesx($im1), imagesy($im1));
+$trueColorImage = imagecreatetruecolor(2, 1);
+imagesetpixel($trueColorImage, 0, 0, 0xFF0000);
+imagesetpixel($trueColorImage, 1, 0, 0x640000);
 
-// いくつかの色を $im2 に追加します
-$colors   = Array();
-$colors[] = imagecolorallocate($im2, 255, 36, 74);
-$colors[] = imagecolorallocate($im2, 40, 0, 240);
-$colors[] = imagecolorallocate($im2, 82, 100, 255);
-$colors[] = imagecolorallocate($im2, 84, 63, 44);
+// パレット画像の色は青だけで、2 つのピクセルはどちらも青を使います
+$paletteImage = imagecreate(2, 1);
+imagecolorallocate($paletteImage, 0, 0, 255);
 
-// これらの色を true color 画像にマッチさせます
-imagecolormatch($im1, $im2);
-?>
+imagecolormatch($trueColorImage, $paletteImage);
+
+// 青は、2 つの赤の平均に置き換えられます
+print_r(imagecolorsforindex($paletteImage, 0));
 ]]>
    </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+Array
+(
+    [red] => 177
+    [green] => 0
+    [blue] => 0
+    [alpha] => 0
+)
+]]>
+   </screen>
   </example>
  </refsect1>
 
  <refsect1 role="seealso">
   &reftitle.seealso;
   <simplelist>
+   <member><function>imagecolorset</function></member>
    <member><function>imagecreatetruecolor</function></member>
+   <member><function>imagetruecolortopalette</function></member>
   </simplelist>
  </refsect1>
 </refentry>
