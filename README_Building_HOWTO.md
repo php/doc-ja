@@ -42,7 +42,7 @@ $ php doc-base/configure.php --with-lang=ja --enable-xml-details
 続いて PhD の `render.php` で HTML を生成する。phd は結構メモリを使うので、`memory_limit` の値を大きめにしておいた方がよいかもしれない。
 
 ```
-$ php phd/render.php -f xhtml -P PHP -d doc-base/.manual.xml
+$ php phd/render.php -f xhtml -P PHP -L ja -d doc-base/.manual.xml
 ```
 
 成功すれば、`output/php-chunked-xhtml/` 以下にマニュアルが生成される。その中の `index.html` をブラウザで開けば閲覧できる。
