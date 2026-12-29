@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: 99127c81711cec3b8addc8af2020ff7287f7e0fa Maintainer: takagi Status: ready -->
+<!-- EN-Revision: 1e03c6fa15d3db4143d1016b2b32cf2614fff5ee Maintainer: takagi Status: ready -->
 <!-- Credits: mumumu -->
 
  <reference xml:id="ref.pdo-firebird" xmlns="http://docbook.org/ns/docbook">
@@ -166,6 +166,216 @@ SQLSTATE[HY000]: General error: -901 invalid transaction handle (expecting expli
      </screen>
     </example>
    </section>
+   <section xml:id="ref.pdo-firebird.types">
+    <title>データ型</title>
+    <simpara>
+     カラムの値は、以下の PHP の型で返されます。
+    </simpara>
+    <informaltable>
+     <tgroup cols="2">
+      <thead>
+       <row>
+        <entry>Firebird の型</entry>
+        <entry>PHP の型</entry>
+       </row>
+      </thead>
+      <tbody>
+       <row>
+        <entry><literal>SMALLINT</literal>、<literal>INTEGER</literal>、<literal>BIGINT</literal></entry>
+        <entry><type>int</type> (32 ビットプラットフォームでは、<literal>BIGINT</literal> は <type>string</type> で返されます)</entry>
+       </row>
+       <row>
+        <entry><literal>NUMERIC</literal>、<literal>DECIMAL</literal></entry>
+        <entry><type>string</type>。宣言したスケールでフォーマットされます (たとえば <literal>NUMERIC(9,2)</literal> では <literal>"12.50"</literal>)。
+         スケールが 0 の場合、値の格納に使われる整数型 (<literal>SMALLINT</literal>、<literal>INTEGER</literal>、<literal>BIGINT</literal>、<literal>INT128</literal>) と同じように返されます</entry>
+       </row>
+       <row>
+        <entry><literal>FLOAT</literal>、<literal>DOUBLE PRECISION</literal></entry>
+        <entry><type>string</type></entry>
+       </row>
+       <row>
+        <entry><literal>BOOLEAN</literal></entry>
+        <entry><type>bool</type></entry>
+       </row>
+       <row>
+        <entry><literal>DATE</literal>、<literal>TIME</literal>、<literal>TIMESTAMP</literal></entry>
+        <entry><type>string</type>。それぞれ <constant>Pdo\Firebird::ATTR_DATE_FORMAT</constant>、<constant>Pdo\Firebird::ATTR_TIME_FORMAT</constant>、<constant>Pdo\Firebird::ATTR_TIMESTAMP_FORMAT</constant> に従ってフォーマットされます</entry>
+       </row>
+       <row>
+        <entry><literal>TIME WITH TIME ZONE</literal>、<literal>TIMESTAMP WITH TIME ZONE</literal></entry>
+        <entry><type>string</type>。それぞれ <constant>Pdo\Firebird::ATTR_TIME_FORMAT</constant>、<constant>Pdo\Firebird::ATTR_TIMESTAMP_FORMAT</constant>
+         に従ってフォーマットされ、その後ろにタイムゾーン名またはオフセットが付きます。たとえば
+         <literal>"2026-12-18 13:14:15 America/Sao_Paulo"</literal> のようになります。
+         クライアントライブラリは、タイムゾーン名のデコードに ICU を使います。
+         クライアントで ICU が利用できない場合、値は UTC で返され、後ろに
+         <literal>GMT*</literal> が付きます</entry>
+       </row>
+       <row>
+        <entry><literal>INT128</literal>、精度が 18 を超える <literal>NUMERIC</literal> と <literal>DECIMAL</literal>、<literal>DECFLOAT</literal></entry>
+        <entry><type>string</type></entry>
+       </row>
+       <row>
+        <entry><literal>CHAR</literal>、<literal>VARCHAR</literal></entry>
+        <entry><type>string</type> (<literal>CHAR</literal> の値は、宣言した長さまで空白で埋められます)</entry>
+       </row>
+       <row>
+        <entry><literal>BLOB</literal></entry>
+        <entry><type>string</type>。値全体がメモリに読み込まれます</entry>
+       </row>
+      </tbody>
+     </tgroup>
+    </informaltable>
+    <simpara>
+     SQL ダイアレクト 1 で作成したデータベースでは、精度が 9 を超える
+     <literal>NUMERIC</literal> カラムと <literal>DECIMAL</literal> カラムの値は、
+     <literal>DOUBLE PRECISION</literal> として格納されます。
+     これらの値は、宣言したスケールでフォーマットされた文字列で返されます。
+     スケールが 0 の場合、<literal>DOUBLE PRECISION</literal>
+     の値と同じ形式の文字列で返されます。
+    </simpara>
+   </section>
+
+   <section xml:id="ref.pdo-firebird.notes">
+    <title>ドライバに関する注意事項</title>
+    <itemizedlist>
+     <listitem>
+      <simpara>
+       <methodname>PDO::lastInsertId</methodname> はサポートされておらず、SQLSTATE
+       <literal>IM001</literal> で失敗します。
+       生成された値を取得するには、後述の例のように
+       <literal>INSERT ... RETURNING</literal> を使ってください。
+      </simpara>
+     </listitem>
+     <listitem>
+      <simpara>
+       Firebird がサポートしているのは位置パラメータだけなので、名前付きパラメータ
+       (<literal>:name</literal>) は、ドライバが <literal>?</literal> に書き換えます。
+       コメントや文字列リテラルの中のパラメータマーカーは無視されます。
+       また、<literal>EXECUTE BLOCK</literal>
+       の入力パラメータの宣言でも、名前付きパラメータを使えます。
+      </simpara>
+     </listitem>
+     <listitem>
+      <simpara>
+       ステートメントでエラーが発生した場合、<methodname>PDO::errorInfo</methodname> と
+       <methodname>PDOStatement::errorInfo</methodname> の 2 番目の要素は、Firebird の
+       <literal>SQLCODE</literal> です。
+       接続に失敗した場合、<exceptionname>PDOException</exceptionname>
+       のコードは、Firebird のエラーコード (<literal>GDSCODE</literal>) です。
+      </simpara>
+     </listitem>
+     <listitem>
+      <simpara>
+       このドライバは、一般的な属性の
+       <constant>PDO::ATTR_FETCH_TABLE_NAMES</constant>、
+       <constant>PDO::ATTR_SERVER_VERSION</constant>、
+       <constant>PDO::ATTR_SERVER_INFO</constant>、
+       <constant>PDO::ATTR_CLIENT_VERSION</constant>、
+       <constant>PDO::ATTR_CONNECTION_STATUS</constant>
+       と、ステートメントの属性 <constant>PDO::ATTR_CURSOR_NAME</constant>
+       もサポートしています。
+      </simpara>
+     </listitem>
+    </itemizedlist>
+   </section>
+
+   <section xml:id="ref.pdo-firebird.examples">
+    <title>例</title>
+    <example>
+     <title>プリペアドステートメントを実行する</title>
+     <simpara>
+      Firebird は、引用符で囲まれていない識別子を大文字で格納します。
+      そのため、<constant>PDO::ATTR_CASE</constant> を設定しない限り、
+      結果のカラム名は大文字になります。
+     </simpara>
+     <programlisting role="php">
+<![CDATA[
+<?php
+$stmt = $pdo->prepare('SELECT id, name FROM customers WHERE city = :city ORDER BY id');
+$stmt->execute(['city' => 'Lisbon']);
+
+foreach ($stmt as $row) {
+    echo $row['ID'], ': ', $row['NAME'], PHP_EOL;
+}
+?>
+]]>
+     </programlisting>
+     &example.outputs.similar;
+     <screen>
+<![CDATA[
+1: Alice
+3: Carol
+]]>
+     </screen>
+    </example>
+    <example>
+     <title>生成された値を <literal>RETURNING</literal> で取得する</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+$pdo->setAttribute(PDO::ATTR_CASE, PDO::CASE_LOWER);
+
+$stmt = $pdo->prepare('INSERT INTO customers (name, city) VALUES (?, ?) RETURNING id, name');
+$stmt->execute(['Dave', 'Faro']);
+var_dump($stmt->fetch(PDO::FETCH_ASSOC));
+?>
+]]>
+     </programlisting>
+     &example.outputs.similar;
+     <screen>
+<![CDATA[
+array(2) {
+  ["id"]=>
+  int(4)
+  ["name"]=>
+  string(4) "Dave"
+}
+]]>
+     </screen>
+    </example>
+    <example>
+     <title>ファイルを <literal>BLOB</literal> カラムに挿入する</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+$file = fopen('report.pdf', 'rb');
+
+$stmt = $pdo->prepare('INSERT INTO documents (name, content) VALUES (?, ?)');
+$stmt->bindValue(1, 'report.pdf');
+$stmt->bindParam(2, $file, PDO::PARAM_LOB);
+$stmt->execute();
+?>
+]]>
+     </programlisting>
+    </example>
+    <example>
+     <title>作用した行数の取得とエラー処理</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+$count = $pdo->exec("UPDATE customers SET city = 'Lisboa' WHERE city = 'Lisbon'");
+var_dump($count);
+
+try {
+    // 主キー制約に違反します
+    $pdo->exec('INSERT INTO orders (id, total) VALUES (1, 5)');
+} catch (PDOException $e) {
+    var_dump($e->getCode(), $e->errorInfo[1]);
+}
+?>
+]]>
+     </programlisting>
+     &example.outputs.similar;
+     <screen>
+<![CDATA[
+int(2)
+string(5) "23000"
+int(-803)
+]]>
+     </screen>
+    </example>
+   </section>
+
    &reference.pdo-firebird.configure;
    &reference.pdo-firebird.constants;
   </partintro>
@@ -192,17 +402,26 @@ SQLSTATE[HY000]: General error: -901 invalid transaction handle (expecting expli
       <varlistentry>
        <term><literal>dbname</literal></term>
        <listitem>
-        <para>
-         データベース名を指定します。
-        </para>
+        <simpara>
+         接続するデータベースを指定します。
+         値はそのまま Firebird クライアントライブラリに渡されるので、
+         ライブラリが受け付ける接続文字列なら何でも使えます。
+         ファイルパスか、<filename>databases.conf</filename> で定義したエイリアスを指定します。
+         その先頭に、ホスト名 (<literal>host:</literal>) またはホスト名とポート
+         (<literal>host/port:</literal>) を付けることもできます。
+         <literal>inet://host:port/database</literal> のような URL も使えます。
+        </simpara>
        </listitem>
       </varlistentry>
       <varlistentry>
        <term><literal>charset</literal></term>
        <listitem>
-        <para>
-         文字セット。
-        </para>
+        <simpara>
+         接続の文字セットを指定します (例: <literal>UTF8</literal>)。
+         サーバーは、各カラムの文字セットとこの文字セットとの間でテキストを変換します。
+         文字セット <literal>NONE</literal>
+         で宣言されたカラムのテキストは、変換されずに返されます。
+        </simpara>
        </listitem>
       </varlistentry>
       <varlistentry>
@@ -217,10 +436,28 @@ SQLSTATE[HY000]: General error: -901 invalid transaction handle (expecting expli
        <term><literal>dialect</literal></term>
        <listitem>
         <para>
-         データベースの方言。<literal>1</literal> または <literal>3</literal> の値を取ります。
+         データベースの SQL ダイアレクト。<literal>1</literal> または <literal>3</literal> の値を取ります。
          指定されなかった場合は、デフォルトの <literal>3</literal> が使われます。
          PHP 7.4.0 以降で利用可能です。
         </para>
+       </listitem>
+      </varlistentry>
+      <varlistentry>
+       <term><literal>user</literal></term>
+       <listitem>
+        <simpara>
+         接続に使うユーザー名を指定します。
+         コンストラクタの引数 <parameter>username</parameter> が &null; の場合に使われます。
+        </simpara>
+       </listitem>
+      </varlistentry>
+      <varlistentry>
+       <term><literal>password</literal></term>
+       <listitem>
+        <simpara>
+         接続に使うユーザーのパスワードを指定します。
+         コンストラクタの引数 <parameter>password</parameter> が &null; の場合に使われます。
+        </simpara>
        </listitem>
       </varlistentry>
      </variablelist>
@@ -263,9 +500,22 @@ firebird:dbname=localhost:/var/lib/firebird/2.5/data/employee.fdb
       </para>
      </example>
      <example>
-      <title>方言が 1 のデータベースに接続するための PDO_FIREBIRD の DSN</title>
+      <title>エイリアスと URL を使う PDO_FIREBIRD DSN の例</title>
       <para>
-       次の例は、方言 1 を使って作られた Firebird データベース test.fdb に対して
+       以下の例は、サーバー <literal>dbhost</literal> の <filename>databases.conf</filename>
+       に <literal>employee</literal> として登録されているデータベースに接続する DSN と、
+       <literal>inet://</literal> の URL 構文でデータベースファイルに接続する DSN を表します。
+       <programlisting><![CDATA[
+firebird:dbname=dbhost:employee;charset=UTF8
+firebird:dbname=inet://dbhost:3050//var/lib/firebird/data/test.fdb;charset=UTF8
+]]>
+       </programlisting>
+      </para>
+     </example>
+     <example>
+      <title>SQL ダイアレクト 1 のデータベースに接続するための PDO_FIREBIRD の DSN</title>
+      <para>
+       次の例は、SQL ダイアレクト 1 を使って作られた Firebird データベース test.fdb に対して
        接続するための PDO_FIREBIRD DSN を示しています。
        これは、PHP 7.4.0 以降でのみ利用可能です。
       </para>
