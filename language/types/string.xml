@@ -1,16 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: 69b605f1304ddb32971cde8f4ded8c2fdcf14316 Maintainer: takagi Status: ready -->
+<!-- EN-Revision: a4297e941b14d0cb3513c52aa0571c781eaa8cdc Maintainer: takagi Status: ready -->
 <!-- CREDITS: hirokawa,shimooka,mumumu -->
 <sect1 xml:id="language.types.string">
  <title>文字列</title>
 
- <para>
-  <type>string</type> は、文字が連結されたものです。PHP では、
-  文字は 1 バイトと同じです。つまり、256 個の異なる文字を使用可能です。
-  これは、PHP が Unicode をネイティブにサポートしていないことも意味します。
+ <simpara>
+  <type>string</type> は、バイトの並びです。
+  UTF-8 などでエンコードされたテキストを格納できますが、
+  文字列型そのものはエンコーディングの情報を持たず、
+  バイト列を Unicode の文字として解釈することもありません。
   <link linkend="language.types.string.details">文字列型の詳細</link>を参照ください。
- </para>
+ </simpara>
 
  <note>
   <simpara>
@@ -266,19 +267,24 @@ echo <<<END
    </example>
 
    <simpara>
-    終端ID が、文字列のいずれかの行より奥にインデントされている場合、
+    文字列本体の各行は、空行を除き、終端ID と同じかそれより深くインデントする必要があります。
+    インデントが足りない場合、
     <exceptionname>ParseError</exceptionname> がスローされます。
    </simpara>
 
    <example>
-    <title>終端ID は 文字列本体よりも奥にインデントしてはいけない</title>
+    <title>文字列本体のインデントが足りない場合</title>
+    <simpara>
+     <literal>END</literal> の前にある 3 つのスペースが、文字列本体に最低限必要なインデントになります。
+     <literal>b</literal> の行の先頭には、スペースが 2 つしかありません。
+    </simpara>
     <programlisting role="php">
 <![CDATA[
 <?php
 echo <<<END
-  a
- b
-c
+   a
+  b
+   c
    END;
 ]]>
     </programlisting>
@@ -1337,85 +1343,102 @@ string(1) "b"
    文字列で値を返します。
   </para>
   <simpara>
-   PHP が文字列に対して特定のエンコーディングを強制しないのなら、
-   いったいどのようにして文字列リテラルをエンコードしているのでしょう?
-   たとえば、文字列 <literal>"á"</literal> と同等なのは <literal>"\xE1"</literal> (ISO-8859-1)、
-   <literal>"\xC3\xA1"</literal> (UTF-8, C form)、
-   <literal>"\x61\xCC\x81"</literal> (UTF-8, D form) のどれでしょう?
-   あるいはそれ以外の何かなのでしょうか?
-   実は、文字列のエンコードはスクリプトファイルのエンコード方式に従って行われるというのが正解です。
-   したがって、もしスクリプトが ISO-8859-1 で書かれているのなら、文字列も ISO-8859-1
-   でエンコードされます。その他のエンコードの場合も同様です。
-   しかし、Zend Multibyte が有効になっている場合は話が別です。
-   この場合は、スクリプトはどんなエンコーディングで書いてもかまいません
-   (明示的に宣言することもできるし、自動検出させることもできます)。
-   スクリプトはその後で内部エンコーディングに変換されるので、
-   文字列リテラルも内部エンコーディングと同じ方式で符号化されます。
-   スクリプトのエンコーディング (あるいは、Zend Multibyte
-   を有効にした場合の内部エンコーディング) には、一部制限があることに注意しましょう。
-   ひとことで言うと、ASCII の上位互換 でなければならないということです。
-   UTF-8 や ISO-8859-1 などがこれにあたります。
-   しかし、状態に依存する
-   (たとえば、同じバイト値が、先頭にあるときとシフト状態にあるときで違う意味になる)
-   エンコーディングは、問題になる可能性があります。
+   デフォルトでは、文字列リテラルに直接書いたテキストのエンコーディングは、
+   ソースファイルのエンコーディングと同じです。
+   たとえば、UTF-8 で保存したファイルの
+   <literal>"á"</literal> (U+00E1) は
+   <literal>"\xC3\xA1"</literal> と同等です。
+   ISO-8859-1 で保存したファイルでは、同じリテラルが
+   <literal>"\xE1"</literal> と同等になります。
   </simpara>
-  <para>
-   もちろん、利便性を考慮すれば、テキストを操作する関数が文字列のエンコードを扱う際に
-   何らかの前提に基づかざるを得ないこともあります。
-   残念ながら、PHP の各関数が文字列のエンコーディングを判断する方法はまったく統一されていません。
-  </para>
+  <note>
+   <simpara>
+    PHP のソースファイルには、UTF-8 がよく使われます。
+    Zend Multibyte を使わない場合、ソースファイルのエンコーディングは ASCII 互換でなければなりません。
+    シフト状態によって同じバイトの意味が変わるエンコーディングでは、
+    問題が起こることがあります。
+   </simpara>
+   <simpara>
+    <link linkend="ini.zend.multibyte">Zend Multibyte</link> が有効な場合、
+    スクリプトは、宣言または検出されたエンコーディングから
+    内部エンコーディングに変換されることがあります。
+    その場合、文字列リテラルのエンコーディングは内部エンコーディングになります。
+   </simpara>
+  </note>
+  <simpara>
+   文字列を構成するバイトを PHP がどう解釈するかは、使う関数によって決まります。
+  </simpara>
   <itemizedlist>
    <listitem>
     <simpara>
-     いくつかの関数は、文字列が何らかのシングルバイトエンコーディングで符号化されているものと見なします。
-     しかし、文字列内の各バイトが必ずしも特定の文字に変換できなくてもかまいません。
-     このタイプの関数は、<function>substr</function> や
-     <function>strpos</function>、<function>strlen</function>、
-     <function>strcmp</function> などです。
-     これらの関数については、文字列を扱うというよりメモリ上のバッファを扱うものととらえてもよいでしょう。
-     つまり、バイト列とバイトオフセットで考えるということです。
+     <function>strlen</function>、<function>substr</function>、
+     <function>strpos</function>、<function>strcmp</function> は、
+     文字列をバイト単位で処理します。
+     たとえば、<function>substr</function> に渡したバイトオフセットが、
+     マルチバイト文字の途中を指すこともあります。
     </simpara>
    </listitem>
    <listitem>
     <simpara>
-     文字列のエンコーディングをパラメータとして受け取るか、
-     指定されなかった場合はデフォルトを仮定する関数もあります。
-     このタイプの関数の例は、<function>htmlentities</function> や
-     大半の <link linkend="book.mbstring">mbstring</link> 関数です。
+     <function>htmlentities</function> や、
+     <link linkend="book.mbstring">mbstring</link> 拡張モジュールの多くの関数は、
+     エンコーディングを引数で指定できます。省略すると、デフォルトのエンコーディングを使います。
+     たとえば、<function>mb_strlen</function> は、
+     UTF-8 など、サポートされているエンコーディングで文字数を数えます。
     </simpara>
    </listitem>
    <listitem>
     <simpara>
-     現在のロケール (<function>setlocale</function> を参照ください) を使うけれども、
-     処理はバイト単位で行う関数もあります。
-    </simpara>
-   </listitem>
-   <listitem>
-    <simpara>
-     最後に、文字列が特定のエンコーディング (たいていは UTF-8)
-     であることを前提としている関数があります。
-     <link linkend="book.intl">intl</link> の関数や
-     <link linkend="book.pcre">PCRE</link> の関数
-     (<literal>u</literal> 修飾子を使う場合のみ)
-     の多くがこのタイプになります。
+     <link linkend="book.intl">intl</link> 拡張モジュールの多くの関数は、
+     UTF-8 の文字列を前提とし、書記素クラスターの数を数えるなど、Unicode に基づく処理を行います。
+     <link linkend="book.pcre">PCRE</link> 拡張モジュールも、
+     <literal>u</literal> 修飾子を使うと、パターンと対象文字列を UTF-8 として扱います。
     </simpara>
    </listitem>
   </itemizedlist>
-
-  <para>
-   結局、Unicode を使うプログラムをきちんと書くには、
-   うまく動かない関数を使わないよう注意するしかないということです。
-   特にデータを破壊してしまう可能性のある関数の使用は避け、
-   きちんと動作する関数を使うようにしましょう。
-   <link linkend="book.intl">intl</link> や
-   <link linkend="book.mbstring">mbstring</link>
-   の関数を選択するとよいでしょう。
-   しかし、Unicode をまともに扱える関数を使うというのは単なる始まりに過ぎません。
-   たとえ関数側で Unicode を扱う機能があったとしても、
-   Unicode の仕様に関する知識は不可欠です。
-   たとえば、世の中には大文字と小文字しか存在しないという思い込みで作ったプログラムは、
-   うまく動かない可能性があります。
-  </para>
+  <example>
+   <title>バイト、Unicode コードポイント、書記素クラスターの数を数える</title>
+   <simpara>
+    文字 <literal>e</literal> の後に結合文字のアキュートアクセントが続くと、
+    全体で 1 つの書記素クラスターになります。
+    この例の実行には、mbstring 拡張モジュールと intl 拡張モジュールが必要です。
+   </simpara>
+   <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+$text = "e\u{0301}";
+var_dump(strlen($text));
+var_dump(mb_strlen($text, "UTF-8"));
+var_dump(grapheme_strlen($text));
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+int(3)
+int(2)
+int(1)
+]]>
+   </screen>
+  </example>
+  <simpara>
+   ロケールは、エンコーディングとは別に考える必要があります。
+   たとえば、<function>strcoll</function> (PHP 8.6.0 以降は非推奨) は、
+   現在のロケール (<function>setlocale</function> を参照ください) を使って文字列を比較します。
+   PHP 8.2.0 以降の <function>strtolower</function> は ASCII の英字だけを変換し、
+   ロケールには依存しません。
+   Unicode のテキストをロケールに応じてソートするには、
+   intl 拡張モジュールが提供する ICU ベースの <classname>Collator</classname> クラスが使えます。
+  </simpara>
+  <simpara>
+   エンコーディングが分かっていても、同じテキストを表すバイト列がひとつに決まるとは限りません。
+   たとえば UTF-8 では、<literal>"\u{00E9}"</literal> と
+   <literal>"e\u{0301}"</literal> はどちらも <literal>é</literal> を表しますが、
+   <function>strcmp</function> はこれらを区別します。
+   比較する前に両方の文字列を同じ Unicode 正規化形式に変換するには、
+   <methodname>Normalizer::normalize</methodname> を使います。
+  </simpara>
  </sect2>
 </sect1><!-- end string -->
  
