@@ -1,0 +1,362 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- $Revision$ -->
+<!-- EN-Revision: c66d32c87042720a3bc5edb975e906e624b69efe Maintainer: KentarouTakeda Status: ready -->
+<chapter xml:id="oci8.taf" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <title>OCI8 Transparent Application Failover (TAF) サポート</title>
+ <para>
+  TAF は、高可用性を実現する Oracle Database の機能です。
+  インスタンスやネットワークの障害でデータベースとの接続が失われたとき、
+  PHP OCI8 アプリケーションは、
+  あらかじめ設定しておいたデータベースに自動的に再接続できます。
+ </para>
+ <para>
+  TAF を設定した Oracle Database システムでは、
+  データベースインスタンスが停止しているか到達不能であることを
+  PHP アプリケーションが検知すると TAF が作動し、
+  Oracle <link xlink:href="&url.oracle.taf.rac;">RAC</link> 構成の別のノード、
+  ホットスタンバイデータベース、同じデータベースインスタンスのいずれかへの接続を確立します。
+  OCI TAF の詳細は、
+  <link xlink:href="&url.oracle.taf.ociguide;">Oracle Call Interface Programmer's Guide</link>
+  を参照してください。
+ </para>
+ <para>
+  アプリケーションのコールバックは、
+  <function>oci_register_taf_callback</function> で登録できます。
+  フェイルオーバー中はアプリケーションの通常の処理が停止し、
+  登録したコールバックが呼び出されます。
+  このコールバックを通じて、フェイルオーバーのイベントがアプリケーションに通知されます。
+  フェイルオーバーが成功すると、通常の処理が再開されます。
+  フェイルオーバーが中止されると、利用できる接続がないため、
+  アプリケーションの以降のデータベース操作はすべて失敗します。
+ </para>
+ <para>
+  接続が別のデータベースにフェイルオーバーしたとき、
+  コールバックの中で、必要な接続状態を設定し直せます。
+  たとえば、データベースサービスで -failover_restore が有効になっていない場合、
+  必要な ALTER SESSION コマンドを再実行できます。
+ </para>
+ <para>
+  アプリケーションのコールバックの登録を解除するには、
+  <function>oci_unregister_taf_callback</function> を呼び出します。
+ </para>
+
+ <section>
+  <title>Transparent Application Failover の設定</title>
+  <para>
+   TAF は、PHP OCI8 側でもデータベース側でも設定できます。
+   両方で設定した場合、データベース側の設定が優先されます。
+  </para>
+  <para>
+   PHP OCI8 (クライアント側) で TAF を設定するには、
+   接続記述子の CONNECT_DATA セクションに FAILOVER_MODE パラメータを含めます。
+   クライアント側での TAF の設定の詳細は、
+   <link xlink:href="&url.oracle.taf.clientconfig;">Oracle Database Net Services Administrator's Guide</link>
+   の Configuring Transparent Application Failover を参照してください。
+  </para>
+  <para>
+   同じデータベースインスタンスに再接続するよう TAF を設定する
+   tnsnames.ora の例を示します。
+  </para>
+  <para>
+    <informalexample>
+     <screen>
+<![CDATA[
+    ORCL =
+      (DESCRIPTION =
+        (ADDRESS = (PROTOCOL = TCP)(HOST = 127.0.0.1)(PORT = 1521))
+        (CONNECT_DATA =
+          (SERVICE_NAME = orclpdb1)
+          (FAILOVER_MODE =
+            (TYPE = SELECT)
+            (METHOD = BASIC)
+            (RETRIES = 20)
+            (DELAY = 15))))
+ ]]>
+     </screen>
+   </informalexample>
+  </para>
+  <para>
+   データベース側で TAF を設定するには、
+   <link xlink:href="&url.oracle.taf.srvctl;">srvctl</link>
+   (RAC の場合) または
+   <link xlink:href="&url.oracle.taf.dbmsservice;">DBMS_SERVICE.MODIFY_SERVICE</link>
+   パッケージプロシージャ (シングルインスタンスデータベースの場合)
+   で、対象のサービスを変更します。
+  </para>
+ </section>
+ <section>
+  <title>OCI8 での TAF コールバックの使用</title>
+  <para>
+   TAF コールバックは、フェイルオーバー中に呼び出されるよう登録しておく、
+   アプリケーションの関数です。
+   アプリケーションの接続を再確立する間に、複数回呼び出されます。
+  </para>
+  <para>
+   コールバックが最初に呼び出されるのは、接続の切断が検知されたときです。
+   これにより、アプリケーションはフェイルオーバーに伴う遅延に備えられます。
+   フェイルオーバーが成功した場合、
+   接続が再確立されて使えるようになった後に、コールバックが呼び出されます。
+   このとき、アプリケーションはセッションの設定を再適用したり、
+   フェイルオーバーが発生したことをユーザーに知らせたりできます。
+   フェイルオーバーが失敗した場合もコールバックが呼び出され、
+   フェイルオーバーできなかったことと、接続を使えないことがアプリケーションに通知されます。
+  </para>
+  <para>
+   ユーザー定義の TAF コールバック関数のインターフェイスは、次のとおりです。
+  </para>
+  <methodsynopsis>
+   <type>int</type><methodname>userCallbackFn</methodname>
+   <methodparam><type>resource</type><parameter>connection</parameter></methodparam>
+   <methodparam><type>int</type><parameter>event</parameter></methodparam>
+   <methodparam><type>int</type><parameter>type</parameter></methodparam>
+  </methodsynopsis>
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>connection</parameter></term>
+     <listitem>
+      <para>
+       <function>oci_register_taf_callback</function>
+       で TAF コールバックを登録した Oracle 接続。
+       この接続は、フェイルオーバーが成功するまで有効になりません。
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>event</parameter></term>
+     <listitem>
+      <para>
+       フェイルオーバーの現在の状態を示すイベント。
+      </para>
+      <para>
+       <itemizedlist>
+        <listitem>
+         <para>
+          <constant>OCI_FO_BEGIN</constant> は、
+          接続の切断が検知され、フェイルオーバーが開始されることを示します。
+         </para>
+        </listitem>
+        <listitem>
+         <para>
+          <constant>OCI_FO_END</constant> は、
+          フェイルオーバーが成功したことを示します。
+         </para>
+        </listitem>
+        <listitem>
+         <para>
+          <constant>OCI_FO_ABORT</constant> は、
+          フェイルオーバーが失敗し、再試行もできないことを示します。
+         </para>
+        </listitem>
+        <listitem>
+         <para>
+          <constant>OCI_FO_ERROR</constant> も、
+          フェイルオーバーが失敗したことを示します。
+          ただし、アプリケーションはエラーを処理し、
+          OCI_FO_RETRY を返してフェイルオーバーを再試行できます。
+         </para>
+        </listitem>
+        <listitem>
+         <para>
+           <constant>OCI_FO_REAUTH</constant> は、
+           Oracle のユーザーが再認証されたことを示します。
+         </para>
+        </listitem>
+       </itemizedlist>
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>type</parameter></term>
+     <listitem>
+      <para>
+       フェイルオーバーのタイプ。
+       アプリケーションが要求したフェイルオーバーのタイプを、
+       コールバックの中で判別できます。
+       通常、値は次のいずれかです。
+      </para>
+      <para>
+       <itemizedlist>
+        <listitem>
+         <para>
+          <constant>OCI_FO_SESSION</constant> は、
+          ユーザーがセッションのフェイルオーバーのみを要求していることを示します。
+          たとえば、ユーザーの接続が切断された場合、
+          バックアップサーバー上でそのユーザー向けに新しいセッションが自動的に作成されます。
+          このタイプのフェイルオーバーでは、SELECT 文の回復は試みられません。
+         </para>
+        </listitem>
+        <listitem>
+         <para>
+          <constant>OCI_FO_SELECT</constant> は、
+          ユーザーが SELECT のフェイルオーバーも要求していることを示します。
+          これにより、開いているカーソルを持つユーザーは、
+          障害発生後もそのカーソルからのフェッチを継続できます。
+         </para>
+        </listitem>
+       </itemizedlist>
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>戻り値</parameter></term>
+     <listitem>
+      <para>
+       <itemizedlist>
+        <listitem>
+         <para>
+          <literal>0</literal> は、
+          フェイルオーバーの処理を通常どおり続行するよう指示します。
+         </para>
+        </listitem>
+        <listitem>
+         <para>
+          <constant>OCI_FO_RETRY</constant> は、
+          フェイルオーバーを再試行するよう Oracle に指示します。
+          新しい接続へのフェイルオーバー中にエラーが発生した場合、
+          TAF はフェイルオーバーを再試行できます。
+          通常、アプリケーションコードは
+          OCI_FO_RETRY を返す前にしばらく待機する必要があります。
+         </para>
+        </listitem>
+       </itemizedlist>
+      </para>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+  <example>
+   <title>TAF コールバックの登録</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+// ユーザー定義のコールバック
+class MyClass {
+    public static $retry_count;
+    public static function TAFCallback($conn, $event, $type)
+    {
+        switch ($event) {
+            case OCI_FO_BEGIN:
+                printf(" Failing Over ... Please stand by\n");
+                printf(" Failover type was found to be %s \n",
+                       (($type==OCI_FO_SESSION) ? "SESSION"
+                        :(($type==OCI_FO_SELECT) ? "SELECT" : "UNKNOWN!")));
+                self::$retry_count = 0;
+                break;
+            case OCI_FO_ABORT:
+                // アプリケーションは、データベースを使い続けられません
+                printf(" Failover aborted. Failover will not take place.\n");
+                break;
+            case OCI_FO_END:
+                // フェイルオーバーが成功しました。フェイルオーバーが発生したことをユーザーに知らせます
+                printf(" Failover ended ... resuming services\n");
+                break;
+            case OCI_FO_REAUTH:
+                printf(" Failed over user ... resuming services\n");
+                // この接続に関連する ALTER SESSION コマンドがあれば再実行します
+                // 例: oci_parse($conn, ‘ALTER SESSION …’) ;
+                break;
+            case OCI_FO_ERROR:
+                // すでに 20 回試行していたら、再試行をやめます
+                if (self::$retry_count >= 20)
+                    return 0;
+                printf(" Failover error received. Sleeping...\n");
+                sleep(10);
+                self::$retry_count++;
+                return OCI_FO_RETRY; // フェイルオーバーを再試行します
+                break;
+            default:
+                printf("Bad Failover Event: %d.\n", $event);
+                break;
+        }
+        return 0;
+    }
+}
+
+$fn_name = 'MyClass::TAFCallback';
+
+$conn = oci_connect('hr', 'welcome', 'orcl');
+$sysconn = oci_connect('system', 'oracle', 'orcl');
+
+// フェイルオーバーを引き起こす SQL 文を組み立てます (組み立てた文は、後で特権接続から実行します)
+$sql = <<< 'END'
+select unique 'alter system disconnect session '''||sid||','||serial#||''''
+from v$session_connect_info
+where sid = sys_context('USERENV', 'SID')
+END;
+
+$s = oci_parse($conn, $sql);
+oci_execute($s);
+$r = oci_fetch_array($s);
+$disconnectssql = $r[0];
+
+oci_register_taf_callback($conn, $fn_name); // TAFCallback を Oracle TAF に登録します
+
+print "Parsing user query\n";
+$sql = "select systimestamp from dual";
+$stmt = oci_parse($conn, $sql);
+
+// たとえば、この時点で接続が切断されると、oci_execute() がそれを検知し、
+// フェイルオーバーが始まります。フェイルオーバー中、oci_execute() は
+// TAF コールバック関数を複数回呼び出します。フェイルオーバーが成功すると、
+// 新しい接続が透過的に作成され、oci_execute() は通常どおり続行します。
+// 接続のセッション設定は、TAF コールバック関数の中で設定し直せます。
+// フェイルオーバーが中止されると、有効な接続がないため、
+// oci_execute() はエラーを返します。
+
+// ユーザーを切断し、フェイルオーバーを引き起こします
+print "Disconnecting the user\n";
+$discsql = oci_parse($sysconn, $disconnectssql);
+oci_execute($discsql);
+
+print "Executing user query\n";
+$e = oci_execute($stmt);
+if (!$e) {
+    $m = oci_error($stmt);
+    exit("Could not execute statement: ". $m['message']);
+}
+$row = oci_fetch_array($stmt);
+print $row[0] . "\n";
+
+// 新しい接続が有効なら、それを使って他の SQL 文を実行します
+// $stmt = oci_parse($conn,  . . .);
+
+?>
+]]>
+   </programlisting>
+  </example>
+ </section>
+
+ <section>
+  &reftitle.seealso;
+  <simplelist>
+   <member><function>oci_register_taf_callback</function></member>
+   <member><function>oci_unregister_taf_callback</function></member>
+  </simplelist>
+ </section>
+
+
+</chapter>
+
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->
+
