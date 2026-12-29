@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: c62ef37e0d58067b393a6cf3a14aefed90bc0bff Maintainer: hirokawa Status: ready -->
+<!-- EN-Revision: ed3f696bd6aa2ed51a468c129c9509299a870520 Maintainer: hirokawa Status: ready -->
 <!-- CREDITS: takagi,mumumu -->
 <refentry xml:id="function.pack" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
@@ -40,16 +40,35 @@
      <listitem>
       <para>
        フォーマット文字列は、
-       フォーマットコードの後にオプションの反復指定用引数が続く形式と
-       なっています。反復指定用引数として整数値、または入力データの最後まで
-       反復を意味する <literal>*</literal> のどちらかを指定することができます。
+       フォーマットコードと、その後に続くオプションの反復数で構成されます。
+       反復数には、整数値か、入力データの最後まで反復することを意味する
+       <literal>*</literal> を指定できます。
        a, A, h, H の場合、
-       反復数はそのデータ引数が取得する文字の数を指定します。反復数が @ の場合、
+       反復数はそのデータ引数が取得する文字の数を指定します。@ の場合、
        次のデータを置く場所の絶対位置を表します。その他の場合、反復数は
        データ引数が使われる数を指定し、結果のバイナリ文字列にパックされます。
       </para>
+      <simpara>
+       PHP 8.6.0 以降では、フォーマットコード <literal>s</literal>、<literal>S</literal>、
+       <literal>l</literal>、<literal>L</literal>、<literal>q</literal>、
+       <literal>Q</literal>、<literal>f</literal>、<literal>d</literal>
+       の直後にエンディアン修飾子を指定できます。反復数は、修飾子の後に続けます。
+       <literal>&lt;</literal> はリトルエンディアン、<literal>&gt;</literal>
+       はビッグエンディアンのバイトオーダーを表します。
+       修飾子を指定しない場合、これらのコードはマシンのバイトオーダーを使います。
+       たとえば <literal>l&gt;2</literal> は、2 つの 32 ビット整数を
+       ビッグエンディアンのバイトオーダーでパックします。
+      </simpara>
+      <simpara>
+       その他のフォーマットコードは、この修飾子を受け付けません。
+       バイトオーダーがあらかじめ決まっているコード
+       (<literal>n</literal>、<literal>v</literal>、<literal>N</literal>、
+       <literal>V</literal>、<literal>J</literal>、<literal>P</literal>、
+       <literal>g</literal>、<literal>G</literal>、<literal>e</literal>、
+       <literal>E</literal>) も同様です。
+      </simpara>
       <para>
-       現在、実装されているものを以下に示します。
+       現在実装されているフォーマットコードを以下に示します。
        <table>
         <title><function>pack</function> の書式文字</title>
         <tgroup cols="2">
@@ -197,6 +216,14 @@
   </para>
  </refsect1>
 
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <simpara>
+   エンディアン修飾子を、対応していないフォーマットコードに指定した場合、
+   <exceptionname>ValueError</exceptionname> をスローします。
+  </simpara>
+ </refsect1>
+
  <refsect1 role="changelog">
   &reftitle.changelog;
   <para>
@@ -209,6 +236,16 @@
       </row>
      </thead>
      <tbody>
+      <row>
+       <entry>8.6.0</entry>
+       <entry>
+        エンディアン修飾子 <literal>&lt;</literal> と <literal>&gt;</literal> を、
+        フォーマットコード <literal>s</literal>、<literal>S</literal>、
+        <literal>l</literal>、<literal>L</literal>、<literal>q</literal>、
+        <literal>Q</literal>、<literal>f</literal>、<literal>d</literal>
+        の直後に指定できるようになりました。
+       </entry>
+      </row>
       <row>
        <entry>8.0.0</entry>
        <entry>
@@ -251,6 +288,26 @@ $binarydata = pack("nvc*", 0x1234, 0x5678, 65, 66);
     </para>
    </example>
   </para>
+
+  <example>
+   <title><function>pack</function> でエンディアン修飾子を使う例</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+echo bin2hex(pack("s>", 0x1234)), "\n";
+echo bin2hex(pack("s<", 0x1234)), "\n";
+echo bin2hex(pack("l>2", 1, 2)), "\n";
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+1234
+3412
+0000000100000002
+]]>
+   </screen>
+  </example>
  </refsect1>
 
  <refsect1 role="notes">

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: c62ef37e0d58067b393a6cf3a14aefed90bc0bff Maintainer: hirokawa Status: ready -->
+<!-- EN-Revision: ed3f696bd6aa2ed51a468c129c9509299a870520 Maintainer: hirokawa Status: ready -->
 <!-- CREDITS: takagi,mumumu -->
 <refentry xml:id="function.unpack" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
@@ -21,9 +21,9 @@
   </para>
   <para>
    分解した結果は連想配列に格納されます。
-   このようにするために、それぞれの書式コードに名前をつけ、それらを
+   このようにするために、それぞれのフォーマットコードに名前をつけ、それらを
    スラッシュ / で区切る必要があります。
-   反復指定用引数が含まれる場合の配列のキー名は、
+   反復数が含まれる場合の配列のキー名は、
    指定した名前の後に連番がついたものとなります。
   </para>
   <para>
@@ -52,8 +52,15 @@
      <term><parameter>format</parameter></term>
      <listitem>
       <para>
-       書式コードの説明は <function>pack</function> を参照ください。
+       フォーマットコードの説明は <function>pack</function> を参照ください。
       </para>
+      <simpara>
+       PHP 8.6.0 以降では、エンディアン修飾子 <literal>&lt;</literal> と
+       <literal>&gt;</literal> を、<function>pack</function>
+       と同じフォーマットコードに指定できます。
+       修飾子はフォーマットコードの直後に置き、
+       <literal>s&gt;2values</literal> のように、反復数と要素名をその後に続けます。
+      </simpara>
      </listitem>
     </varlistentry>
     <varlistentry>
@@ -83,6 +90,14 @@
   </para>
  </refsect1>
 
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <simpara>
+   エンディアン修飾子を、対応していないフォーマットコードに指定した場合、
+   <exceptionname>ValueError</exceptionname> をスローします。
+  </simpara>
+ </refsect1>
+
  <refsect1 role="changelog">
   &reftitle.changelog;
   <para>
@@ -95,6 +110,18 @@
       </row>
      </thead>
      <tbody>
+      <row>
+       <entry>8.6.0</entry>
+       <entry>
+        エンディアン修飾子 <literal>&lt;</literal> と <literal>&gt;</literal> を、
+        フォーマットコード <literal>s</literal>、<literal>S</literal>、
+        <literal>l</literal>、<literal>L</literal>、<literal>q</literal>、
+        <literal>Q</literal>、<literal>f</literal>、<literal>d</literal>
+        の直後に指定できるようになりました。
+        フォーマットコードの直後にある <literal>&lt;</literal> や
+        <literal>&gt;</literal> は、要素名の最初の文字とはみなされなくなりました。
+       </entry>
+      </row>
        <row>
        <entry>7.2.0</entry>
        <entry>
@@ -143,7 +170,7 @@ Array
 
   <para>
    <example>
-    <title><function>unpack</function> でのリピータの例</title>
+    <title><function>unpack</function> で反復数を指定する例</title>
     <programlisting role="php">
 <![CDATA[
 <?php
@@ -166,6 +193,28 @@ Array
      </screen>
     </example>
    </para>
+
+  <example>
+   <title><function>unpack</function> でエンディアン修飾子を使う例</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$binarydata = "\x12\x34\x12\x34";
+$array = unpack("s>big/s<little", $binarydata);
+print_r($array);
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+Array
+(
+    [big] => 4660
+    [little] => 13330
+)
+]]>
+   </screen>
+  </example>
   </refsect1>
 
  <refsect1 role="notes">
